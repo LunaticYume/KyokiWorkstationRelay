@@ -11,6 +11,29 @@ coverage/
 .dsh/
 .cache/
 .tmp/
+.pnpm-store/
+.npmrc
+.git-credentials
+.credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.mobileprovision
+!.env.example
+
+# DSH runtime data if a home/debug directory is created inside the repository
+device.json
+secrets.json
+peers.json
+queue.jsonl
+conflicts.jsonl
+session-sync-state.json
+session-archive/
+session-staging/
+mirrors/
+storages/
 
 # Editor and operating-system files
 .idea/
