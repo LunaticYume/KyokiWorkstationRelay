@@ -1,0 +1,72 @@
+{
+  "name": "@local/kyoki-workstation-relay",
+  "version": "0.9.3",
+  "private": true,
+  "type": "module",
+  "description": "Kyoki 同步 syncs DSH workspaces asynchronously over LAN, WebDAV, SFTP or local paths, with a grouped sidebar, session scope, and cross-device mappings.",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "workspace",
+    "sync",
+    "relay",
+    "sidebar",
+    "sessions"
+  ],
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "src",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+    ,
+    "LICENSE",
+    "docs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-workspace-files"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.5",
+    "ssh2": "^1.16.0"
+  },
+  "scripts": {
+    "test": "node --expose-gc --test \"test/*.test.mjs\"",
+    "check": "node --check client.js && node --check index.js",
+    "pack": "node scripts/pack.mjs"
+  }
+}

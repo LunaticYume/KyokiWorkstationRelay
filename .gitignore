@@ -1,0 +1,22 @@
+# Dependencies and generated packages
+node_modules/
+dist/
+coverage/
+*.tgz
+
+# Local environment, secrets and runtime state
+.env
+.env.*
+*.log
+.dsh/
+.cache/
+.tmp/
+
+# Editor and operating-system files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,4 @@
+- insert:
+    - id: kyoki-workstation-relay
+      name: '@local/kyoki-workstation-relay'
+      config: {}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="kwr-body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#3b6fe0"/>
+    </linearGradient>
+  </defs>
+  <!-- two workstations -->
+  <rect x="4.5" y="7.5" width="15" height="10.5" rx="1.8" fill="url(#kwr-body)"/>
+  <rect x="8" y="19.6" width="8" height="1.7" rx="0.85" fill="#3b6fe0"/>
+  <rect x="16.5" y="14.5" width="15" height="10.5" rx="1.8" fill="#7fa2ff"/>
+  <rect x="20" y="26.6" width="8" height="1.7" rx="0.85" fill="#7fa2ff"/>
+  <!-- relay arrows -->
+  <path d="M22.6 10.4a5.4 5.4 0 0 1 5 3.4l1.5-1.1-0.4 3.9-3.6-1.4 1.5-1.1a3.6 3.6 0 0 0-3.3-2.1z" fill="#2ea043"/>
+  <path d="M13.4 21.6a5.4 5.4 0 0 1-5-3.4l-1.5 1.1 0.4-3.9 3.6 1.4-1.5 1.1a3.6 3.6 0 0 0 3.3 2.1z" fill="#2ea043"/>
+</svg>
