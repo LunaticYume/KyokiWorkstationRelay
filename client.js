@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
     const COLLAPSED_KEY = 'kwr.sidebar.collapsed'
 
     const ZH = {
-      'panel.title': 'Kyoki 同步',
+      'panel.title': 'KyokiSynchronizationRatio',
       'common.loading': '加载中…',
       'common.refresh': '刷新',
       'common.cancel': '取消',
@@ -411,7 +411,7 @@ window.__ModuleLoader__.load({
       'mapping.noLeak': '绝对物理路径只保存在本机；对端只看到相对目录与实际叶子名。',
     }
     const EN = {
-      'panel.title': 'Kyoki Sync',
+      'panel.title': 'KyokiSynchronizationRatio',
       'common.loading': 'Loading…',
       'common.refresh': 'Refresh',
       'common.cancel': 'Cancel',
@@ -944,7 +944,7 @@ window.__ModuleLoader__.load({
 .kwr-sb-search{flex:1;min-width:0;height:26px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.28));border-radius:7px;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.08));color:var(--dsw-alias-label-primary,#e6e8ea);font:inherit;font-size:12px;padding:3px 8px}
 .kwr-sb-search:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-1px}
 .kwr-sb-list{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 0 8px;scrollbar-gutter:stable}
-.kwr-sb-row{display:flex;align-items:center;gap:2px;min-height:32px;box-sizing:border-box;padding-left:calc(var(--kwr-depth,0) * 10px + 2px);padding-right:2px;border-radius:7px;color:var(--dsw-alias-label-primary,#e6e8ea);position:relative}
+.kwr-sb-row{display:flex;align-items:center;gap:2px;min-height:32px;box-sizing:border-box;padding-left:calc(var(--kwr-depth,0) * 7px + 1px);padding-right:2px;border-radius:7px;color:var(--dsw-alias-label-primary,#e6e8ea);position:relative}
 .kwr-sb-row[data-clickable=true]:hover{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.14))}
 .kwr-sb-main{flex:1;min-width:0;min-height:32px;display:flex;align-items:center;gap:6px;background:transparent;border:0;border-radius:7px;color:inherit;font:inherit;text-align:left;padding:0 4px 0 2px;cursor:pointer}
 .kwr-sb-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px}
@@ -1014,7 +1014,7 @@ window.__ModuleLoader__.load({
 .kwr-sb-session-row:hover,.kwr-sb-session-row:focus-within,.kwr-sb-session-row[data-menu-open=true]{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.14));color:var(--dsw-alias-label-primary,#e6e8ea)}
 .kwr-sb-session-row[data-selected=true]{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.18));color:var(--dsw-alias-label-primary,#e6e8ea);font-weight:550}
 .kwr-sb-session-row[data-archived=true]{opacity:.62}
-.kwr-sb-session-main{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:30px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;padding:0 4px 0 30px;cursor:pointer}
+.kwr-sb-session-main{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:30px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;padding:0 4px 0 21px;cursor:pointer}
 .kwr-sb-session-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px}
 .kwr-sb-session-row[data-archived=true] .kwr-sb-session-main{cursor:default}
 .kwr-sb-session-actions{display:flex;align-items:center;gap:1px;flex:none;width:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .12s ease}
@@ -1057,7 +1057,7 @@ window.__ModuleLoader__.load({
 .kwr-sb-row[data-recency="7"]{--kwr-rec-bg:rgba(158,210,230,.34);--kwr-rec-fg:#0b1c2e;--kwr-rec-edge:rgba(128,180,220,.72);--kwr-rec-glow:rgba(100,164,232,.24)}
 .kwr-sb-row[data-recency="8"]{--kwr-rec-bg:rgba(178,220,234,.28);--kwr-rec-fg:#0b1c2e;--kwr-rec-edge:rgba(120,170,205,.65);--kwr-rec-glow:rgba(96,158,224,.2)}
 .kwr-sb-row[data-recency="9"]{--kwr-rec-bg:rgba(214,228,240,.5);--kwr-rec-fg:#071b2e;--kwr-rec-edge:rgba(160,180,200,.16);--kwr-rec-glow:rgba(120,150,190,.12)}
-.kwr-sb-row[data-recency]{background-color:var(--kwr-rec-bg);color:var(--kwr-rec-fg)}
+.kwr-sb-row[data-recency]{background-color:transparent;color:var(--dsw-alias-label-primary,#e6e8ea)}
 .kwr-sb-row[data-recency]>.kwr-sb-main{background:transparent;color:inherit}
 .kwr-sb-row[data-recency]>.kwr-sb-actions .kwr-sb-iconbtn{color:inherit}
 .kwr-sb-row[data-recency]:hover,.kwr-sb-row[data-recency][data-menu-open=true]{box-shadow:inset 0 0 0 1px var(--kwr-rec-edge)}
@@ -1067,6 +1067,35 @@ window.__ModuleLoader__.load({
 @keyframes kwr-row-complete{0%,100%{box-shadow:inset 2px 0 0 var(--kwr-rec-edge)}50%{box-shadow:inset 0 0 0 2px rgba(240,250,255,.95),inset 0 0 18px var(--kwr-rec-glow)}}
 @media (prefers-color-scheme:light){.kwr-sb-row[data-recency]{color:#0b1c2e}.kwr-sb-row[data-recency]:hover,.kwr-sb-row[data-recency][data-menu-open=true]{box-shadow:inset 0 0 0 1px rgba(7,27,46,.45)}}
 @media (prefers-reduced-motion:reduce){.kwr-sb-row[data-activity]{animation:none}.kwr-sb-row[data-activity="running"]{box-shadow:inset 3px 0 0 var(--kwr-rec-edge),inset 0 0 0 1px var(--kwr-rec-edge)}.kwr-sb-row[data-activity="completed"]{box-shadow:inset 2px 0 0 var(--kwr-rec-edge),inset 0 0 0 2px rgba(240,250,255,.9)}}
+
+/* 0.9.4: 16 age bands tint only the leading wash; text keeps theme contrast. */
+.kwr-sb-row[data-recency]{position:relative;isolation:isolate;background-color:transparent;color:var(--dsw-alias-label-primary,#e6e8ea);overflow:visible}
+.kwr-sb-row[data-recency]::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:var(--kwr-rec-w,50%);border-radius:7px 0 0 7px;pointer-events:none;z-index:-2;background:linear-gradient(90deg,rgba(var(--kwr-rec-rgb),var(--kwr-rec-a)) 0%,rgba(var(--kwr-rec-rgb),calc(var(--kwr-rec-a) * .5)) 55%,rgba(var(--kwr-rec-rgb),0) 100%)}
+.kwr-{ sb-row[data-recency="0"]{--kwr-rec-rgb:38,112,255;--kwr-rec-a:0.520}
+.kwr-{ sb-row[data-recency="1"]{--kwr-rec-rgb:42,132,255;--kwr-rec-a:0.496}
+.kwr-{ sb-row[data-recency="2"]{--kwr-rec-rgb:47,151,255;--kwr-rec-a:0.472}
+.kwr-{ sb-row[data-recency="3"]{--kwr-rec-rgb:56,169,250;--kwr-rec-a:0.448}
+.kwr-{ sb-row[data-recency="4"]{--kwr-rec-rgb:72,184,246;--kwr-rec-a:0.424}
+.kwr-{ sb-row[data-recency="5"]{--kwr-rec-rgb:92,197,241;--kwr-rec-a:0.400}
+.kwr-{ sb-row[data-recency="6"]{--kwr-rec-rgb:112,207,236;--kwr-rec-a:0.376}
+.kwr-{ sb-row[data-recency="7"]{--kwr-rec-rgb:132,214,231;--kwr-rec-a:0.352}
+.kwr-{ sb-row[data-recency="8"]{--kwr-rec-rgb:149,218,227;--kwr-rec-a:0.328}
+.kwr-{ sb-row[data-recency="9"]{--kwr-rec-rgb:166,222,226;--kwr-rec-a:0.304}
+.kwr-{ sb-row[data-recency="10"]{--kwr-rec-rgb:180,225,228;--kwr-rec-a:0.280}
+.kwr-{ sb-row[data-recency="11"]{--kwr-rec-rgb:192,228,232;--kwr-rec-a:0.256}
+.kwr-{ sb-row[data-recency="12"]{--kwr-rec-rgb:204,232,236;--kwr-rec-a:0.232}
+.kwr-{ sb-row[data-recency="13"]{--kwr-rec-rgb:215,236,241;--kwr-rec-a:0.208}
+.kwr-{ sb-row[data-recency="14"]{--kwr-rec-rgb:225,240,245;--kwr-rec-a:0.184}
+.kwr-{ sb-row[data-recency="15"]{--kwr-rec-rgb:234,244,250;--kwr-rec-a:0.160}
+.kwr-sb-row[data-recency]>.kwr-sb-main,.kwr-sb-row[data-recency]>.kwr-sb-session-main{background:transparent;color:inherit}
+.kwr-sb-row[data-activity]{box-shadow:none;animation:none}
+.kwr-sb-row[data-activity]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+.kwr-sb-row[data-activity="running"]::after{animation:kwr-halo-breathe 2.3s ease-in-out infinite}
+.kwr-sb-row[data-activity="completed"]::after{animation:kwr-halo-complete .6s ease-in-out 5}
+@keyframes kwr-halo-breathe{0%,100%{box-shadow:inset 4px 0 0 var(--kwr-rec-rgb),inset 0 0 0 2px rgba(var(--kwr-rec-rgb),.65),inset 0 0 18px rgba(var(--kwr-rec-rgb),.22)}50%{box-shadow:inset 7px 0 0 var(--kwr-rec-rgb),inset 0 0 0 3px var(--kwr-rec-rgb),inset 0 0 44px rgba(var(--kwr-rec-rgb),.58)}}
+@keyframes kwr-halo-complete{0%,100%{box-shadow:inset 3px 0 0 var(--kwr-rec-rgb),inset 0 0 0 1px rgba(var(--kwr-rec-rgb),.4)}50%{box-shadow:inset 6px 0 0 var(--kwr-rec-rgb),inset 0 0 0 4px var(--kwr-rec-rgb),inset 0 0 50px rgba(var(--kwr-rec-rgb),.7)}}
+@media (prefers-color-scheme:light){.kwr-sb-row[data-recency]{color:var(--dsw-alias-label-primary,#111827)}}
+@media (prefers-reduced-motion:reduce){.kwr-sb-row[data-activity]::after{animation:none}.kwr-sb-row[data-activity="running"]::after{box-shadow:inset 5px 0 0 var(--kwr-rec-rgb),inset 0 0 0 3px var(--kwr-rec-rgb),inset 0 0 32px rgba(var(--kwr-rec-rgb),.42)}.kwr-sb-row[data-activity="completed"]::after{box-shadow:inset 4px 0 0 var(--kwr-rec-rgb),inset 0 0 0 3px var(--kwr-rec-rgb),inset 0 0 36px rgba(var(--kwr-rec-rgb),.5)}}
 .kwr-sb-row[data-drop=into],.kwr-sb-session-row[data-drop=into]{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px;background:color-mix(in srgb,var(--dsw-alias-brand-primary,#3b6fe0) 14%,transparent)}
 .kwr-sb-row[data-drop=before]{box-shadow:inset 0 2px 0 var(--dsw-alias-brand-primary,#3b6fe0)}
 .kwr-sb-row[data-drop=after]{box-shadow:inset 0 -2px 0 var(--dsw-alias-brand-primary,#3b6fe0)}
@@ -1944,7 +1973,7 @@ window.__ModuleLoader__.load({
       const vw = typeof window !== 'undefined' ? window.innerWidth : 1024
       const vh = typeof window !== 'undefined' ? window.innerHeight : 768
       const menuLeft = Math.max(8, Math.min(anchor.left, vw - width - 8))
-      const top = Math.min(anchor.bottom + 4, Math.max(8, vh - 160))
+      const top = Math.min(anchor.bottom + 4, Math.max(8, vh - Math.min(440, Math.max(160, vh - 16))))
       const stacked = Boolean(preview) && menuLeft + width + previewWidth + 8 > vw
       const flip = stacked && menuLeft - previewWidth - 8 >= 8
       const previewOnLeft = flip
@@ -2303,7 +2332,7 @@ window.__ModuleLoader__.load({
           if (Array.isArray(entry.children)) for (const child of entry.children) visit(child)
         }
         visit(node)
-        return { tier: recencyTier(latest, activityNow, { tiers: 10 }), latest, running, completed, activity: running ? 'running' : completed ? 'completed' : 'idle' }
+        return { tier: recencyTier(latest, activityNow, { tiers: 16 }), latest, running, completed, activity: running ? 'running' : completed ? 'completed' : 'idle' }
       }
       const recencyTitle = (activity) => {
         const words = []
@@ -3028,7 +3057,7 @@ window.__ModuleLoader__.load({
         const summary = sessionSnap && sessionSnap.byId ? sessionSnap.byId[row.id] : null
         const statusEntry = sessionStatusMap && typeof sessionStatusMap.get === 'function' ? sessionStatusMap.get(row.id) : null
         const sessionActivity = {
-          tier: recencyTier(summary?.updatedAt, activityNow, { tiers: 10 }),
+          tier: recencyTier(summary?.updatedAt, activityNow, { tiers: 16 }),
           latest: Number(summary?.updatedAt) || 0,
           activity: row.running || summary?.running ? 'running' : (statusEntry && statusEntry.completionUnread === true ? 'completed' : 'idle'),
         }
@@ -3038,7 +3067,7 @@ window.__ModuleLoader__.load({
         const archiveBusy = busy === 'session:' + row.id + ':archive' || busy === 'session:' + row.id + ':archive-stop' || busy === 'session:' + row.id + ':unarchive'
         return h('div', {
           key: 'session:' + row.id, role: 'treeitem', className: 'kwr-sb-row kwr-sb-session-row',
-          style: { '--kwr-depth': Math.min(depth, 5) }, 'aria-level': depth + 1,
+          style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` }, 'aria-level': depth + 1,
           'aria-label': `${row.label}${row.running ? ' · ' + t('sidebar.running') : ''}${row.pinned ? ' · ' + t('sidebar.pinned') : ''}`,
           'aria-selected': row.selected ? 'true' : 'false',
           'data-selected': row.selected ? 'true' : 'false',
@@ -3098,7 +3127,7 @@ window.__ModuleLoader__.load({
         return h('div', { key: node.key, role: 'none' }, [
           h('div', {
             key: 'row', className: 'kwr-sb-row', role: 'treeitem', 'aria-level': depth + 1,
-            'aria-expanded': open ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5) },
+            'aria-expanded': open ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` },
             'data-clickable': 'true', 'data-menu-open': menuOpen ? 'true' : 'false',
             'data-recency': activity.tier, 'data-activity': activity.activity, title: recencyTitle(activity),
             'data-kwr-drop': 'workspace', 'data-kwr-id': node.id,
@@ -3174,7 +3203,7 @@ window.__ModuleLoader__.load({
           h('div', {
             key: 'row', className: 'kwr-sb-row', role: 'treeitem', 'aria-level': depth + 1,
             'aria-expanded': open ? 'true' : 'false', 'data-clickable': 'true',
-            'data-menu-open': menuOpen ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5) },
+            'data-menu-open': menuOpen ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` },
             'data-recency': activity.tier, 'data-activity': activity.activity, title: recencyTitle(activity),
             'data-kwr-drop': 'group', 'data-kwr-id': group.id,
             'data-drop': dropAttribute('group', group.id),
@@ -4516,6 +4545,7 @@ window.__ModuleLoader__.load({
       const [actionError, setActionError] = useState(null)
       const [actionNotice, setActionNotice] = useState(null)
       const [busy, setBusy] = useState(false)
+      const [newGroupDialog, setNewGroupDialog] = useState(false)
       useEffect(() => {
         if (!actionError) return undefined
         const timer = setTimeout(() => setActionError(null), 8000)
@@ -4998,14 +5028,21 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'kwr-btn',
               disabled: busy,
-              onClick: () => {
-                const title = window.prompt(t('group.namePlaceholder'))
-                if (title && title.trim() !== '') run(() => remote('saveGroup', { options: { title: title.trim() } }), t('common.saved'))
-              },
+              onClick: () => setNewGroupDialog(true),
             }, t('group.new')),
             h('button', { type: 'button', className: 'kwr-btn kwr-btn--primary', onClick: () => setPairingOpen(true) }, t('tree.addPeer')))),
 
         h(Alert, { tone: 'error', text: actionError, onDismiss: () => setActionError(null) }),
+        newGroupDialog && h(TextPromptDialog, {
+          key: 'panel-new-group', title: t('group.new'), inputLabel: t('group.namePlaceholder'), initial: '', confirmLabel: '确定',
+          busy, onClose: () => { if (!busy) setNewGroupDialog(false) },
+          onSubmit: async (name) => {
+            const clean = String(name || '').trim()
+            if (!clean) return
+            const ok = await run(() => remote('saveGroup', { options: { title: clean } }), t('common.saved'))
+            if (ok) setNewGroupDialog(false)
+          },
+        }),
         h(Alert, { tone: 'warn', text: actionNotice, onDismiss: () => setActionNotice(null) }),
         relay.error && h('div', { className: 'kwr-muted', role: 'status' }, '宿主连接暂时不可用，正在自动重试；其余界面操作保持可用。'),
         tree && (() => {

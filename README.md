@@ -1,10 +1,13 @@
-# Kyoki 同步
+# KyokiSynchronizationRatio
 
-**Kyoki Workstation Relay**（`@local/kyoki-workstation-relay`）是面向 DeepSeek Harness（DSH）的工作区同步与侧栏增强插件。它在多台设备之间异步同步选定的工作区目录，并把原生侧栏整理成可折叠、可排序、可复制逻辑分组的工作站视图。
+**KyokiSynchronizationRatio**（`@local/kyoki-workstation-relay`）是面向 DeepSeek Harness（DSH）的工作区同步与侧栏增强插件。它在多台设备之间异步同步选定的工作区目录，并把原生侧栏整理成可折叠、可排序、可复制逻辑分组的工作站视图。
 
-![两台设备通过 Kyoki 同步连接，侧栏按分组与最近活动着色](docs/preview.svg)
+![两台设备通过 KyokiSynchronizationRatio连接，侧栏按分组与最近活动着色](docs/preview.svg)
 
-当前版本：**0.9.3** · [更新日志](CHANGELOG.md) · [MIT License](LICENSE)
+当前版本：**0.9.4** · [更新日志](CHANGELOG.md) · [MIT License](LICENSE)
+
+> **声明：本项目全部由 DeepSeek 4.1 Flash 生成，主要用途为自用。**
+> 名称取自《EVA》的同步率（同调率）概念。
 
 ## 主要能力
 
@@ -18,13 +21,13 @@
 
 ## 安装与启用
 
-1. 在 DSH 的插件管理页面选择 **添加插件**，安装构建产物 `dist/local-kyoki-workstation-relay-0.9.3.tgz`；或在本地开发目录使用插件管理器的本地目录入口。
-2. 启用插件后，在管理面板打开 **Kyoki 同步**。左侧栏右侧的 `Kyoki 同步` 入口可切换到分组侧栏；关闭插件或从菜单恢复原生侧栏会停止接管。
+1. 在 DSH 的插件管理页面选择 **添加插件**，安装构建产物 `dist/local-kyoki-workstation-relay-0.9.4.tgz`；或在本地开发目录使用插件管理器的本地目录入口。
+2. 启用插件后，在管理面板打开 **KyokiSynchronizationRatio**。左侧栏右侧的 `KyokiSynchronizationRatio` 入口可切换到分组侧栏；关闭插件或从菜单恢复原生侧栏会停止接管。
 3. 从源码安装依赖：`pnpm install --frozen-lockfile`。要求 Node ≥ 22.19.0、DSH `^0.3.0-rc.1`；本机以 DSH `0.3.0-rc.4` 验收。
 
 ## 快速使用
 
-1. **配对设备**：在「Kyoki 同步 → 添加端点」选择“出示配对码（我是主机）”。若开启了同账号校验，需要本机已登录 DeepSeek 账号；否则可暂停校验仅用一次性配对码配对。配对是设备级的，不绑定具体工作区。
+1. **配对设备**：在「KyokiSynchronizationRatio → 添加端点」选择“出示配对码（我是主机）”。若开启了同账号校验，需要本机已登录 DeepSeek 账号；否则可暂停校验仅用一次性配对码配对。配对是设备级的，不绑定具体工作区。
 2. **登记共享**：在工作区行的快捷菜单或工作区详情登记共享，选择同步方向、端点和目录规则。
 3. **同步与检查**：点击「立即同步」或等待周期任务；在面板查看同步状态、冲突收件箱、待映射共享和会话同步状态。
 4. **会话范围**：在工作区共享详情选择“只同步工作区内文件”“同步工作区内全部会话”或“部分同步”。只有 LAN 配对端支持后台会话同步，双方需确认工作区映射和范围。

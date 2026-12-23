@@ -27,7 +27,7 @@ import {
 
 export const name = '@local/kyoki-workstation-relay'
 const NAMESPACE = 'relay'
-const VERSION = '0.9.3'
+const VERSION = '0.9.4'
 const SHARE_MODES = ['send-receive', 'send-only', 'receive-only']
 const PEER_DIRECTIONS = ['both', 'send', 'receive', 'off']
 
