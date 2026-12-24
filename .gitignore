@@ -3,30 +3,79 @@ node_modules/
 dist/
 coverage/
 *.tgz
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
 
 # Local environment, secrets and runtime state
 .env
 .env.*
 *.log
+*.log.*
 .dsh/
 .cache/
 .tmp/
+.tmp.*
 .pnpm-store/
 .npmrc
+.netrc
+.pypirc
+.envrc
+.direnv/
 .git-credentials
 .credentials*
+.ssh/
+.aws/
+.azure/
+.gnupg/
+.kube/
+.docker/
 *.pem
 *.key
 *.p12
 *.pfx
 *.keystore
+*.jks
+*.ppk
+*.crt
+*.cer
+*.der
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
 *.mobileprovision
 !.env.example
+!.env.*.example
+
+# Local databases, dumps, backups and transient files
+*.tmp
+*.bak
+*.backup
+*.orig
+*.rej
+*.pid
+*.dump
+*.sql
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-*
+*.broken-*
+logs/
+backups/
+*.jsonl
 
 # DSH runtime data if a home/debug directory is created inside the repository
 device.json
 secrets.json
 peers.json
+partitions.json
+shares.json
+mappings.json
 queue.jsonl
 conflicts.jsonl
 session-sync-state.json
@@ -34,6 +83,15 @@ session-archive/
 session-staging/
 mirrors/
 storages/
+shares/
+
+# Local-only working notes and scratch files
+/Goal.md
+/TODO.md
+/Done.md
+/.local/
+*.local
+*.local.*
 
 # Editor and operating-system files
 .idea/
