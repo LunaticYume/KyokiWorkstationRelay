@@ -36,7 +36,7 @@ export function normalizeRelativeDir(value) {
 
 export function createSessionSync({
   store, root, archiveRoot, deviceId, logger = console,
-  getPersistence, getAttachments, getWorkspaceIds, getLiveIds, getPeerToken, getWorkspaceDescriptor,
+  getPersistence, getAttachments, getWorkspaceIds, getLiveIds, getPeerToken, getWorkspaceDescriptor, appVersion = null,
 }) {
   const stateFile = path.join(root, 'session-sync-state.json')
   const staging = path.join(root, 'session-staging')
@@ -143,7 +143,7 @@ export function createSessionSync({
       try {
         await exportRootToBundle({
           persistence, attachments: getAttachments?.() ?? null, rootId, destDir,
-          sourceDeviceId: deviceId, appVersion: '0.8.0', includeAttachments: true, liveIds: live,
+          sourceDeviceId: deviceId, appVersion, includeAttachments: true, liveIds: live,
         })
         const bundle = await readBundle(destDir)
         const archived = await importBundle(archiveRoot, bundle, { deviceId })

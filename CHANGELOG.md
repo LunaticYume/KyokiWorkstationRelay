@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.6
+
+- 适配 DSH 0.3.0-rc.5。
+- 无标题会话不再只显示完整 Session ID：标题回退链改为 title → displayTitle（项目目录名，非空且不等于 sessionId 才采用）→ 本地化「未命名会话 / Untitled session」；悬停 tooltip 恒含完整 Session ID 以便区分同名会话。此前 goal/agent 驱动会话因没有 user 消息拿不到原生自动命名，只能显示 UUID。
+- 工作区/分组行的拖拽手柄挪到行首 chevron 左侧（收窄至 18px 并收掉 main 左 padding，替代部分首行缩进占位）；主行长按拖拽保留。
+- 会话行快捷按钮只保留 ⋯，归档/置顶收进 ⋯ 菜单（菜单项原本就有），消除相邻误触。
+- 运行中特效由呼吸光环改为左→右浪涌（渐变 background-position 平移 + 静态左边条）；完成态为同向单次扫过；reduce-motion 下完全静态且无残留；删除旧 kwr-row-breathe/complete 死代码与只定义未使用的 --kwr-rec-glow 变量。
+- goal 驱动会话运行中行底显示确定性进度条（roundsStarted/maxGoalRounds，来自 goal 投影；列表行取不到 goal 值时安静不渲染；timeline/todos 等投影列表行不可得，不做近似）。
+- 收尾修复：统一 `index.js` 的 `VERSION` 与 README 版本/安装包名（恢复可打包）；`/relay/peer/hello` 与后台会话导出元数据改用统一的 `appVersion`；完成态扫过动画结束后不再残留半条渐变；`goalProgressOf` 对空 `roundsStarted` 安静降级；`shareId`/`peerId` 增加白名单校验与存储路径 containment 防护。
+
+## 0.9.5
+
+- 修复 16 档活动色阶整段失效：色阶规则选择器多写一个 `{` 导致整段 CSS（色阶、新光环、拖拽高亮、sr-only 等）被浏览器丢弃；同时修正光环 keyframes 把 RGB 三元组当颜色用的问题，补齐 tier 10–15 变量并补 16 档测试断言。
+- 分组/工作区/会话三级行层级：分组字重 600 + 彩色圆点 + chevron，工作区字重 400 + 文件夹图标，会话字重 300 + branch 图标；桶行改为短横样式，不再与分组雷同。
+- 三点菜单（PopupMenu）真正的视口定位：挂载后实测高度，超底上翻或限高内滚；随滚动/resize 重定位，触发源离开视口自动关闭；清理 0.7.0 侧预览遗留的死代码。
+- 工作区三点菜单补齐原生等价动作「在文件管理器中显示 / 归档所有会话」并绑定行右键，菜单内加入「恢复原生侧边栏」。共享 contextMenus 聚合方案已实际尝试，但因原生重命名/删除对话框依赖被遮蔽的原生 WorkspaceBrowser 而回退；第三方 target:'workspace' 贡献暂不可见，待 DSH 上游解耦。
+
 ## 0.9.4
 
 - 可见名称改为 KyokiSynchronizationRatio（取自 EVA 同调率）；README 增加 AI 生成与自用声明。

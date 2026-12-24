@@ -257,6 +257,10 @@ window.__ModuleLoader__.load({
       'sidebar.groupCreated': '已新建分组并归入工作区',
       'sidebar.renameWorkspace': '重命名工作区…',
       'sidebar.renamePrompt': '工作区新名称',
+      'sidebar.revealWorkspace': '在文件管理器中显示',
+      'sidebar.archiveAllSessions': '归档所有会话',
+      'sidebar.archiveAllDone': '已归档该工作区的所有会话',
+      'sidebar.archiveAllUnavailable': '当前宿主不支持归档所有会话',
       'sidebar.registerShare': '登记为共享',
       'sidebar.shareRegistered': '已登记为共享',
       'sidebar.syncNow': '立即同步',
@@ -277,6 +281,7 @@ window.__ModuleLoader__.load({
       'sidebar.noMatches': '没有匹配的工作区或会话',
       'sidebar.unassigned': '未归入工作区',
       'sidebar.newSession': '新会话',
+      'sidebar.untitled': '未命名会话',
       'sidebar.running': '运行中',
       'sidebar.archived': '已归档，不可直接打开',
       'sidebar.openFailed': '无法打开会话',
@@ -322,7 +327,6 @@ window.__ModuleLoader__.load({
       'group.newChild': '新建子组…',
       'group.addChild': '新建子组…',
       'group.childCreated': '子分组已创建',
-      'group.createChildAndAssign': '在此组下新建子组并归入…',
       'group.newChildAndAssign': '新建子组并归入…',
       'group.newRootAndAssign': '新建分组并归入…',
       'group.move': '移动到…',
@@ -379,10 +383,7 @@ window.__ModuleLoader__.load({
       'drag.groupMoveHint': '拖动分组到另一个分组可移入成为子组',
       'drag.rootZone': '拖到这里移到顶层末尾',
       'drag.ungroupZone': '拖到这里移出分组（未分组）',
-      'group.previewTitle': '归入分组',
-      'group.previewHint': '悬停查看全部分组，点击即可移动',
       'group.previewRoot': '未分组',
-      'group.previewCount': '{count} 个子组',
       'scope.title': '会话同步范围',
       'scope.files': '只同步工作区内文件',
       'scope.all': '同步工作区内全部会话',
@@ -655,6 +656,10 @@ window.__ModuleLoader__.load({
       'sidebar.groupCreated': 'New group created and workspace assigned',
       'sidebar.renameWorkspace': 'Rename workspace…',
       'sidebar.renamePrompt': 'New workspace name',
+      'sidebar.revealWorkspace': 'Show in file manager',
+      'sidebar.archiveAllSessions': 'Archive all sessions',
+      'sidebar.archiveAllDone': 'All sessions in this workspace archived',
+      'sidebar.archiveAllUnavailable': 'This host cannot archive all workspace sessions',
       'sidebar.registerShare': 'Register as share',
       'sidebar.shareRegistered': 'Registered as a share',
       'sidebar.syncNow': 'Sync now',
@@ -675,6 +680,7 @@ window.__ModuleLoader__.load({
       'sidebar.noMatches': 'No matching workspaces or sessions',
       'sidebar.unassigned': 'Not in a workspace',
       'sidebar.newSession': 'New session',
+      'sidebar.untitled': 'Untitled session',
       'sidebar.running': 'Running',
       'sidebar.archived': 'Archived; cannot be opened directly',
       'sidebar.openFailed': 'Could not open the session',
@@ -720,7 +726,6 @@ window.__ModuleLoader__.load({
       'group.newChild': 'New subgroup…',
       'group.addChild': 'New subgroup…',
       'group.childCreated': 'Subgroup created',
-      'group.createChildAndAssign': 'New subgroup here and move workspace in…',
       'group.newChildAndAssign': 'New subgroup and move in…',
       'group.newRootAndAssign': 'New group and move in…',
       'group.move': 'Move to…',
@@ -777,10 +782,7 @@ window.__ModuleLoader__.load({
       'drag.groupMoveHint': 'Drag a group onto another group to nest it',
       'drag.rootZone': 'Drop here to move to the end of the top level',
       'drag.ungroupZone': 'Drop here to move out (Ungrouped)',
-      'group.previewTitle': 'Move to group',
-      'group.previewHint': 'Hover to preview all groups; click one to move',
       'group.previewRoot': 'Ungrouped',
-      'group.previewCount': '{count} subgroups',
       'scope.title': 'Session sync scope',
       'scope.files': 'Sync workspace files only',
       'scope.all': 'Sync all sessions in this workspace',
@@ -946,25 +948,25 @@ window.__ModuleLoader__.load({
 .kwr-sb-list{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 0 8px;scrollbar-gutter:stable}
 .kwr-sb-row{display:flex;align-items:center;gap:2px;min-height:32px;box-sizing:border-box;padding-left:calc(var(--kwr-depth,0) * 7px + 1px);padding-right:2px;border-radius:7px;color:var(--dsw-alias-label-primary,#e6e8ea);position:relative}
 .kwr-sb-row[data-clickable=true]:hover{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.14))}
-.kwr-sb-main{flex:1;min-width:0;min-height:32px;display:flex;align-items:center;gap:6px;background:transparent;border:0;border-radius:7px;color:inherit;font:inherit;text-align:left;padding:0 4px 0 2px;cursor:pointer}
+ .kwr-sb-main{flex:1;min-width:0;min-height:32px;display:flex;align-items:center;gap:6px;background:transparent;border:0;border-radius:7px;color:inherit;font:inherit;text-align:left;padding:0 4px 0 0;cursor:pointer}
 .kwr-sb-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px}
 .kwr-sb-chev{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;color:var(--dsw-alias-label-secondary,#9aa4b2);transition:transform .12s ease}
 .kwr-sb-chev[data-open=true]{transform:rotate(90deg)}
 .kwr-sb-chev[data-empty=true]{opacity:.3}
 .kwr-sb-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--dsw-alias-label-secondary,#81858c)}
 .kwr-sb-folder{display:inline-flex;flex:none;color:var(--dsw-alias-label-secondary,#9aa4b2)}
+.kwr-sb-branch{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;flex:none;color:var(--dsw-alias-label-secondary,#9aa4b2);opacity:.85}
 .kwr-sb-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:20px}
-.kwr-sb-group-title{font-weight:600}
+.kwr-sb-group-row .kwr-sb-group-title{font-weight:600}
+.kwr-sb-workspace-row .kwr-sb-workspace-title{font-weight:400}
+.kwr-sb-bucket-row{color:var(--dsw-alias-label-secondary,#9aa4b2)}
+.kwr-sb-bucket-mark{display:inline-block;width:10px;height:2px;border-radius:1px;flex:none;background:currentColor;opacity:.55}
+.kwr-sb-bucket-title{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary,#9aa4b2)}
 .kwr-sb-count{flex:none;font-size:11px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary,#9aa4b2);opacity:.8}
 .kwr-sb-actions{display:flex;align-items:center;gap:1px;flex:none;width:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .12s ease}
 .kwr-sb-row:hover>.kwr-sb-actions,.kwr-sb-row:focus-within>.kwr-sb-actions,.kwr-sb-row[data-menu-open=true]>.kwr-sb-actions{width:auto;opacity:1;pointer-events:auto}
 .kwr-sb-row[data-menu-open=true]{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.14))}
 .kwr-sb-main:focus-visible~.kwr-sb-actions{opacity:1;pointer-events:auto}
-.kwr-sb-session{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;box-sizing:border-box;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#b5b9c0);font:inherit;font-size:13px;text-align:left;padding:0 8px 0 calc(var(--kwr-depth,0) * 14px + 28px);cursor:pointer;position:relative}
-.kwr-sb-session:hover{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.14));color:var(--dsw-alias-label-primary,#e6e8ea)}
-.kwr-sb-session:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px}
-.kwr-sb-session[data-selected=true]{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.18));color:var(--dsw-alias-label-primary,#e6e8ea);font-weight:550}
-.kwr-sb-session[data-archived=true]{opacity:.5;cursor:default}
 .kwr-sb-session-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
 .kwr-sb-run{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-success-primary,#2ea043);flex:none}
 .kwr-sb-pin{display:inline-flex;flex:none;color:var(--dsw-alias-label-secondary,#9aa4b2)}
@@ -983,7 +985,6 @@ window.__ModuleLoader__.load({
 .kwr-sb-layer{position:fixed;z-index:10050;display:flex;align-items:flex-start;gap:6px;pointer-events:none}
 .kwr-sb-layer>*{pointer-events:auto}
 .kwr-sb-menu{position:relative;box-sizing:border-box;padding:4px;border-radius:10px;background:var(--dsw-alias-bg-overlay,#2a2d33);border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.3));box-shadow:0 10px 30px rgba(0,0,0,.28);color:var(--dsw-alias-label-primary,#e6e8ea);overflow-y:auto;overscroll-behavior:contain;font-size:12.5px}
-.kwr-sb-pane{box-sizing:border-box;padding:6px;border-radius:10px;background:var(--dsw-alias-bg-overlay,#2a2d33);border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.3));box-shadow:0 10px 30px rgba(0,0,0,.28);color:var(--dsw-alias-label-primary,#e6e8ea);overflow-y:auto;overscroll-behavior:contain;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
 .kwr-sb-flyout{position:fixed;z-index:10055;box-sizing:border-box;padding:4px;border-radius:10px;background:var(--dsw-alias-bg-overlay,#2a2d33);border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.3));box-shadow:0 10px 30px rgba(0,0,0,.28);color:var(--dsw-alias-label-primary,#e6e8ea);overflow-y:auto;overscroll-behavior:contain;font-size:12.5px;pointer-events:auto}
 .kwr-sb-flyout-root{position:fixed;inset:0;z-index:10055;pointer-events:none}
 .kwr-sb-flyout-root>.kwr-sb-flyout{pointer-events:auto}
@@ -1010,7 +1011,7 @@ window.__ModuleLoader__.load({
 .kwr-sb-archive-detail{border-left:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.2));padding-left:12px;min-width:0}
 .kwr-sb-archive-sub{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--dsw-alias-label-secondary,#9aa4b2);margin:8px 0 4px}
 @media (max-width:760px){.kwr-sb-archive-grid{grid-template-columns:1fr}.kwr-sb-archive-detail{border-left:0;padding-left:0;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.2));padding-top:10px}}
-.kwr-sb-session-row{display:flex;align-items:center;gap:1px;min-height:30px;border-radius:7px;color:var(--dsw-alias-label-secondary,#b5b9c0);position:relative;padding-right:2px}
+.kwr-sb-session-row{display:flex;align-items:center;gap:1px;min-height:30px;border-radius:7px;color:var(--dsw-alias-label-secondary,#b5b9c0);font-weight:300;position:relative;padding-right:2px}
 .kwr-sb-session-row:hover,.kwr-sb-session-row:focus-within,.kwr-sb-session-row[data-menu-open=true]{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.14));color:var(--dsw-alias-label-primary,#e6e8ea)}
 .kwr-sb-session-row[data-selected=true]{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.18));color:var(--dsw-alias-label-primary,#e6e8ea);font-weight:550}
 .kwr-sb-session-row[data-archived=true]{opacity:.62}
@@ -1031,71 +1032,62 @@ window.__ModuleLoader__.load({
 .kwr-sb-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 .kwr-sb-inline{display:flex;align-items:center;gap:4px;margin:2px 3px 4px;padding:4px 6px;border-radius:8px;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.1));border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.24));box-sizing:border-box}
 .kwr-sb-inline input{flex:1;min-width:0;border:0;background:transparent;color:var(--dsw-alias-label-primary,#e6e8ea);font:inherit;font-size:12.5px;padding:3px 4px;outline:none}
-.kwr-sb-gp-row{flex:1;min-width:0;padding-left:calc(var(--kwr-gp-depth,0) * 16px + 6px)}
 .kwr-sb-gp-add{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#9aa4b2);cursor:pointer;flex:none;padding:0}
 .kwr-sb-gp-add:hover{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.2));color:var(--dsw-alias-label-primary,#e6e8ea)}
 .kwr-sb-gp-add:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px}
 .kwr-sb-gp-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .kwr-sb-gp-sub{color:var(--dsw-alias-label-secondary,#9aa4b2);font-size:11px}
-.kwr-sb-preview-body{display:flex;flex-direction:column;gap:2px;min-width:0}
-.kwr-sb-preview-head{display:flex;flex-direction:column;gap:2px;padding:4px 8px 6px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.2));margin-bottom:3px}
-.kwr-sb-preview-head strong{font-size:12.5px}
-.kwr-sb-preview-head span{font-size:11px;color:var(--dsw-alias-label-secondary,#9aa4b2)}
-.kwr-sb-guide{display:inline-block;width:14px;flex:none;color:var(--dsw-alias-label-secondary,#9aa4b2);opacity:.55;font-size:11px;text-align:center}
 .kwr-sb-ghost{position:fixed;z-index:10070;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--dsw-alias-bg-overlay,#2a2d33);color:var(--dsw-alias-label-primary,#e6e8ea);border:1px solid var(--dsw-alias-brand-primary,#3b6fe0);box-shadow:0 8px 22px rgba(0,0,0,.28);font-size:12px;font-weight:600;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kwr-sb-dragging{user-select:none!important;-webkit-user-select:none!important}
 .kwr-sb-dragging *{cursor:grabbing!important}
 .kwr-sb-grip{touch-action:none;cursor:grab}
-.kwr-sb-row[data-recency]{transition:background-color .16s ease,box-shadow .16s ease;--kwr-rec-bg:transparent;--kwr-rec-fg:var(--dsw-alias-label-primary,#e6e8ea);--kwr-rec-edge:rgba(160,180,200,.1);--kwr-rec-glow:rgba(120,190,255,.18)}
-.kwr-sb-row[data-recency="0"]{--kwr-rec-bg:rgba(38,132,255,.55);--kwr-rec-fg:#fff;--kwr-rec-edge:rgba(190,225,255,.95);--kwr-rec-glow:rgba(120,190,255,.42)}
-.kwr-sb-row[data-recency="1"]{--kwr-rec-bg:rgba(52,143,255,.53);--kwr-rec-fg:#fff;--kwr-rec-edge:rgba(185,222,255,.93);--kwr-rec-glow:rgba(120,190,255,.4)}
-.kwr-sb-row[data-recency="2"]{--kwr-rec-bg:rgba(67,154,250,.51);--kwr-rec-fg:#fff;--kwr-rec-edge:rgba(178,218,255,.91);--kwr-rec-glow:rgba(118,188,255,.38)}
-.kwr-sb-row[data-recency="3"]{--kwr-rec-bg:rgba(84,165,244,.48);--kwr-rec-fg:#fff;--kwr-rec-edge:rgba(170,213,255,.88);--kwr-rec-glow:rgba(115,184,255,.35)}
-.kwr-sb-row[data-recency="4"]{--kwr-rec-bg:rgba(100,176,238,.45);--kwr-rec-fg:#fff;--kwr-rec-edge:rgba(162,208,250,.85);--kwr-rec-glow:rgba(112,180,250,.32)}
-.kwr-sb-row[data-recency="5"]{--kwr-rec-bg:rgba(117,187,231,.42);--kwr-rec-fg:#0b1c2e;--kwr-rec-edge:rgba(150,200,244,.82);--kwr-rec-glow:rgba(108,176,246,.3)}
-.kwr-sb-row[data-recency="6"]{--kwr-rec-bg:rgba(138,199,226,.38);--kwr-rec-fg:#0b1c2e;--kwr-rec-edge:rgba(138,190,236,.78);--kwr-rec-glow:rgba(104,170,238,.27)}
-.kwr-sb-row[data-recency="7"]{--kwr-rec-bg:rgba(158,210,230,.34);--kwr-rec-fg:#0b1c2e;--kwr-rec-edge:rgba(128,180,220,.72);--kwr-rec-glow:rgba(100,164,232,.24)}
-.kwr-sb-row[data-recency="8"]{--kwr-rec-bg:rgba(178,220,234,.28);--kwr-rec-fg:#0b1c2e;--kwr-rec-edge:rgba(120,170,205,.65);--kwr-rec-glow:rgba(96,158,224,.2)}
-.kwr-sb-row[data-recency="9"]{--kwr-rec-bg:rgba(214,228,240,.5);--kwr-rec-fg:#071b2e;--kwr-rec-edge:rgba(160,180,200,.16);--kwr-rec-glow:rgba(120,150,190,.12)}
+.kwr-sb-row>.kwr-sb-grip{width:18px}
+.kwr-sb-row[data-recency]{transition:background-color .16s ease,box-shadow .16s ease;--kwr-rec-edge:rgba(160,180,200,.1)}
+.kwr-sb-row[data-recency="0"]{--kwr-rec-edge:rgba(190,225,255,.95)}
+.kwr-sb-row[data-recency="1"]{--kwr-rec-edge:rgba(185,222,255,.93)}
+.kwr-sb-row[data-recency="2"]{--kwr-rec-edge:rgba(178,218,255,.91)}
+.kwr-sb-row[data-recency="3"]{--kwr-rec-edge:rgba(170,213,255,.88)}
+.kwr-sb-row[data-recency="4"]{--kwr-rec-edge:rgba(162,208,250,.85)}
+.kwr-sb-row[data-recency="5"]{--kwr-rec-edge:rgba(150,200,244,.82)}
+.kwr-sb-row[data-recency="6"]{--kwr-rec-edge:rgba(138,190,236,.78)}
+.kwr-sb-row[data-recency="7"]{--kwr-rec-edge:rgba(128,180,220,.72)}
+.kwr-sb-row[data-recency="8"]{--kwr-rec-edge:rgba(120,170,205,.65)}
+.kwr-sb-row[data-recency="9"]{--kwr-rec-edge:rgba(160,180,200,.16)}
 .kwr-sb-row[data-recency]{background-color:transparent;color:var(--dsw-alias-label-primary,#e6e8ea)}
 .kwr-sb-row[data-recency]>.kwr-sb-main{background:transparent;color:inherit}
 .kwr-sb-row[data-recency]>.kwr-sb-actions .kwr-sb-iconbtn{color:inherit}
 .kwr-sb-row[data-recency]:hover,.kwr-sb-row[data-recency][data-menu-open=true]{box-shadow:inset 0 0 0 1px var(--kwr-rec-edge)}
-.kwr-sb-row[data-activity="running"]{box-shadow:inset 3px 0 0 var(--kwr-rec-edge);animation:kwr-row-breathe 2.2s ease-in-out infinite}
-.kwr-sb-row[data-activity="completed"]{box-shadow:inset 2px 0 0 var(--kwr-rec-edge);animation:kwr-row-complete .55s ease-in-out 5}
-@keyframes kwr-row-breathe{0%,100%{box-shadow:inset 3px 0 0 var(--kwr-rec-edge)}50%{box-shadow:inset 4px 0 0 #fff,inset 0 0 0 1px var(--kwr-rec-edge),inset 0 0 22px var(--kwr-rec-glow)}}
-@keyframes kwr-row-complete{0%,100%{box-shadow:inset 2px 0 0 var(--kwr-rec-edge)}50%{box-shadow:inset 0 0 0 2px rgba(240,250,255,.95),inset 0 0 18px var(--kwr-rec-glow)}}
-@media (prefers-color-scheme:light){.kwr-sb-row[data-recency]{color:#0b1c2e}.kwr-sb-row[data-recency]:hover,.kwr-sb-row[data-recency][data-menu-open=true]{box-shadow:inset 0 0 0 1px rgba(7,27,46,.45)}}
-@media (prefers-reduced-motion:reduce){.kwr-sb-row[data-activity]{animation:none}.kwr-sb-row[data-activity="running"]{box-shadow:inset 3px 0 0 var(--kwr-rec-edge),inset 0 0 0 1px var(--kwr-rec-edge)}.kwr-sb-row[data-activity="completed"]{box-shadow:inset 2px 0 0 var(--kwr-rec-edge),inset 0 0 0 2px rgba(240,250,255,.9)}}
+ @media (prefers-color-scheme:light){.kwr-sb-row[data-recency]{color:#0b1c2e}.kwr-sb-row[data-recency]:hover,.kwr-sb-row[data-recency][data-menu-open=true]{box-shadow:inset 0 0 0 1px rgba(7,27,46,.45)}}
 
 /* 0.9.4: 16 age bands tint only the leading wash; text keeps theme contrast. */
 .kwr-sb-row[data-recency]{position:relative;isolation:isolate;background-color:transparent;color:var(--dsw-alias-label-primary,#e6e8ea);overflow:visible}
 .kwr-sb-row[data-recency]::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:var(--kwr-rec-w,50%);border-radius:7px 0 0 7px;pointer-events:none;z-index:-2;background:linear-gradient(90deg,rgba(var(--kwr-rec-rgb),var(--kwr-rec-a)) 0%,rgba(var(--kwr-rec-rgb),calc(var(--kwr-rec-a) * .5)) 55%,rgba(var(--kwr-rec-rgb),0) 100%)}
-.kwr-{ sb-row[data-recency="0"]{--kwr-rec-rgb:38,112,255;--kwr-rec-a:0.520}
-.kwr-{ sb-row[data-recency="1"]{--kwr-rec-rgb:42,132,255;--kwr-rec-a:0.496}
-.kwr-{ sb-row[data-recency="2"]{--kwr-rec-rgb:47,151,255;--kwr-rec-a:0.472}
-.kwr-{ sb-row[data-recency="3"]{--kwr-rec-rgb:56,169,250;--kwr-rec-a:0.448}
-.kwr-{ sb-row[data-recency="4"]{--kwr-rec-rgb:72,184,246;--kwr-rec-a:0.424}
-.kwr-{ sb-row[data-recency="5"]{--kwr-rec-rgb:92,197,241;--kwr-rec-a:0.400}
-.kwr-{ sb-row[data-recency="6"]{--kwr-rec-rgb:112,207,236;--kwr-rec-a:0.376}
-.kwr-{ sb-row[data-recency="7"]{--kwr-rec-rgb:132,214,231;--kwr-rec-a:0.352}
-.kwr-{ sb-row[data-recency="8"]{--kwr-rec-rgb:149,218,227;--kwr-rec-a:0.328}
-.kwr-{ sb-row[data-recency="9"]{--kwr-rec-rgb:166,222,226;--kwr-rec-a:0.304}
-.kwr-{ sb-row[data-recency="10"]{--kwr-rec-rgb:180,225,228;--kwr-rec-a:0.280}
-.kwr-{ sb-row[data-recency="11"]{--kwr-rec-rgb:192,228,232;--kwr-rec-a:0.256}
-.kwr-{ sb-row[data-recency="12"]{--kwr-rec-rgb:204,232,236;--kwr-rec-a:0.232}
-.kwr-{ sb-row[data-recency="13"]{--kwr-rec-rgb:215,236,241;--kwr-rec-a:0.208}
-.kwr-{ sb-row[data-recency="14"]{--kwr-rec-rgb:225,240,245;--kwr-rec-a:0.184}
-.kwr-{ sb-row[data-recency="15"]{--kwr-rec-rgb:234,244,250;--kwr-rec-a:0.160}
+.kwr-sb-row[data-recency="0"]{--kwr-rec-rgb:38,112,255;--kwr-rec-a:0.520}
+.kwr-sb-row[data-recency="1"]{--kwr-rec-rgb:42,132,255;--kwr-rec-a:0.496}
+.kwr-sb-row[data-recency="2"]{--kwr-rec-rgb:47,151,255;--kwr-rec-a:0.472}
+.kwr-sb-row[data-recency="3"]{--kwr-rec-rgb:56,169,250;--kwr-rec-a:0.448}
+.kwr-sb-row[data-recency="4"]{--kwr-rec-rgb:72,184,246;--kwr-rec-a:0.424}
+.kwr-sb-row[data-recency="5"]{--kwr-rec-rgb:92,197,241;--kwr-rec-a:0.400}
+.kwr-sb-row[data-recency="6"]{--kwr-rec-rgb:112,207,236;--kwr-rec-a:0.376}
+.kwr-sb-row[data-recency="7"]{--kwr-rec-rgb:132,214,231;--kwr-rec-a:0.352}
+.kwr-sb-row[data-recency="8"]{--kwr-rec-rgb:149,218,227;--kwr-rec-a:0.328}
+.kwr-sb-row[data-recency="9"]{--kwr-rec-rgb:166,222,226;--kwr-rec-a:0.304}
+.kwr-sb-row[data-recency="10"]{--kwr-rec-rgb:180,225,228;--kwr-rec-a:0.280;--kwr-rec-edge:rgba(154,178,200,.15)}
+.kwr-sb-row[data-recency="11"]{--kwr-rec-rgb:192,228,232;--kwr-rec-a:0.256;--kwr-rec-edge:rgba(152,176,198,.14)}
+.kwr-sb-row[data-recency="12"]{--kwr-rec-rgb:204,232,236;--kwr-rec-a:0.232;--kwr-rec-edge:rgba(150,174,196,.13)}
+.kwr-sb-row[data-recency="13"]{--kwr-rec-rgb:215,236,241;--kwr-rec-a:0.208;--kwr-rec-edge:rgba(148,172,194,.12)}
+.kwr-sb-row[data-recency="14"]{--kwr-rec-rgb:225,240,245;--kwr-rec-a:0.184;--kwr-rec-edge:rgba(146,170,192,.11)}
+.kwr-sb-row[data-recency="15"]{--kwr-rec-rgb:234,244,250;--kwr-rec-a:0.160;--kwr-rec-edge:rgba(144,168,190,.10)}
 .kwr-sb-row[data-recency]>.kwr-sb-main,.kwr-sb-row[data-recency]>.kwr-sb-session-main{background:transparent;color:inherit}
 .kwr-sb-row[data-activity]{box-shadow:none;animation:none}
-.kwr-sb-row[data-activity]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
-.kwr-sb-row[data-activity="running"]::after{animation:kwr-halo-breathe 2.3s ease-in-out infinite}
-.kwr-sb-row[data-activity="completed"]::after{animation:kwr-halo-complete .6s ease-in-out 5}
-@keyframes kwr-halo-breathe{0%,100%{box-shadow:inset 4px 0 0 var(--kwr-rec-rgb),inset 0 0 0 2px rgba(var(--kwr-rec-rgb),.65),inset 0 0 18px rgba(var(--kwr-rec-rgb),.22)}50%{box-shadow:inset 7px 0 0 var(--kwr-rec-rgb),inset 0 0 0 3px var(--kwr-rec-rgb),inset 0 0 44px rgba(var(--kwr-rec-rgb),.58)}}
-@keyframes kwr-halo-complete{0%,100%{box-shadow:inset 3px 0 0 var(--kwr-rec-rgb),inset 0 0 0 1px rgba(var(--kwr-rec-rgb),.4)}50%{box-shadow:inset 6px 0 0 var(--kwr-rec-rgb),inset 0 0 0 4px var(--kwr-rec-rgb),inset 0 0 50px rgba(var(--kwr-rec-rgb),.7)}}
+ .kwr-sb-row[data-activity]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+ .kwr-sb-progress{position:absolute;left:3px;right:3px;bottom:1px;height:2px;border-radius:1px;pointer-events:none;background:linear-gradient(90deg, rgb(var(--kwr-rec-rgb)) var(--kwr-progress-pct,0%), rgba(var(--kwr-rec-rgb),.18) var(--kwr-progress-pct,0%))}
+ .kwr-sb-row[data-activity="running"]::after{background:linear-gradient(90deg, rgba(var(--kwr-rec-rgb),0) 0%, rgba(var(--kwr-rec-rgb),.55) 50%, rgba(var(--kwr-rec-rgb),0) 100%);background-size:200% 100%;background-repeat:no-repeat;box-shadow:inset 4px 0 0 rgb(var(--kwr-rec-rgb));animation:kwr-halo-surge 2.3s linear infinite}
+  .kwr-sb-row[data-activity="completed"]::after{background:linear-gradient(90deg, rgba(var(--kwr-rec-rgb),0) 0%, rgba(var(--kwr-rec-rgb),.55) 50%, rgba(var(--kwr-rec-rgb),0) 100%);background-size:200% 100%;background-repeat:no-repeat;animation:kwr-halo-sweep .6s ease-in-out 5 forwards}
+ @keyframes kwr-halo-surge{0%{background-position:200% 0}100%{background-position:-100% 0}}
+ @keyframes kwr-halo-sweep{0%{background-position:200% 0}100%{background-position:-100% 0}}
 @media (prefers-color-scheme:light){.kwr-sb-row[data-recency]{color:var(--dsw-alias-label-primary,#111827)}}
-@media (prefers-reduced-motion:reduce){.kwr-sb-row[data-activity]::after{animation:none}.kwr-sb-row[data-activity="running"]::after{box-shadow:inset 5px 0 0 var(--kwr-rec-rgb),inset 0 0 0 3px var(--kwr-rec-rgb),inset 0 0 32px rgba(var(--kwr-rec-rgb),.42)}.kwr-sb-row[data-activity="completed"]::after{box-shadow:inset 4px 0 0 var(--kwr-rec-rgb),inset 0 0 0 3px var(--kwr-rec-rgb),inset 0 0 36px rgba(var(--kwr-rec-rgb),.5)}}
+ @media (prefers-reduced-motion:reduce){.kwr-sb-row[data-activity]::after{animation:none;background:none}.kwr-sb-row[data-activity="running"]::after{box-shadow:inset 5px 0 0 rgb(var(--kwr-rec-rgb)),inset 0 0 0 3px rgb(var(--kwr-rec-rgb)),inset 0 0 32px rgba(var(--kwr-rec-rgb),.42)}.kwr-sb-row[data-activity="completed"]::after{box-shadow:inset 4px 0 0 rgb(var(--kwr-rec-rgb)),inset 0 0 0 3px rgb(var(--kwr-rec-rgb)),inset 0 0 36px rgba(var(--kwr-rec-rgb),.5)}}
 .kwr-sb-row[data-drop=into],.kwr-sb-session-row[data-drop=into]{outline:2px solid var(--dsw-alias-brand-primary,#3b6fe0);outline-offset:-2px;background:color-mix(in srgb,var(--dsw-alias-brand-primary,#3b6fe0) 14%,transparent)}
 .kwr-sb-row[data-drop=before]{box-shadow:inset 0 2px 0 var(--dsw-alias-brand-primary,#3b6fe0)}
 .kwr-sb-row[data-drop=after]{box-shadow:inset 0 -2px 0 var(--dsw-alias-brand-primary,#3b6fe0)}
@@ -1126,7 +1118,26 @@ window.__ModuleLoader__.load({
 
     function sessionTitleOf(summary, sessionId, blankLabel) {
       if (summary && summary.blank) return blankLabel || t('sidebar.newSession')
-      return cleanTitle(summary && summary.title) || String(sessionId)
+      const title = cleanTitle(summary && summary.title)
+      if (title) return title
+      const displayTitle = cleanTitle(summary && summary.displayTitle)
+      if (displayTitle && displayTitle !== String(sessionId)) return displayTitle
+      return t('sidebar.untitled')
+    }
+
+    function sessionTooltipOf(summary, sessionId, blankLabel) {
+      return `${sessionTitleOf(summary, sessionId, blankLabel)} · ${String(sessionId)}`
+    }
+
+    function goalProgressOf(summary) {
+      const projection = summary && summary.projectionValues && summary.projectionValues.goal
+      const max = Number(projection && projection.goal && projection.goal.maxGoalRounds)
+      if (!(max > 0)) return null
+      const rawStarted = projection.roundsStarted
+      if (rawStarted === null || rawStarted === undefined || rawStarted === '') return null
+      const started = Number(rawStarted)
+      if (!Number.isFinite(started)) return null
+      return Math.min(1, Math.max(0, started / max))
     }
 
     function pathBaseName(value) {
@@ -1298,7 +1309,7 @@ window.__ModuleLoader__.load({
           type: 'session',
           id: sessionId,
           label: sessionTitleOf(summary, sessionId, blankLabel),
-          tooltip: sessionTitleOf(summary, sessionId, blankLabel),
+          tooltip: sessionTooltipOf(summary, sessionId, blankLabel),
           running: Boolean(summary.running),
           archived: isArchived,
           pinned: pinnedOrder.has(sessionId),
@@ -1942,9 +1953,32 @@ window.__ModuleLoader__.load({
       return snapshot
     }
 
-    function PopupMenu({ anchor, label, width = 224, onClose, children, preview = null, previewWidth = 286, overlay = null, onEscape = null }) {
+    function placePopupMenu({ anchor, width, height, vw, vh, margin = 8, gap = 4 }) {
+      const viewportWidth = Math.max(0, Number(vw) || 0)
+      const viewportHeight = Math.max(0, Number(vh) || 0)
+      const inset = Math.max(0, Number(margin) || 0)
+      const spacing = Math.max(0, Number(gap) || 0)
+      const panelWidth = Math.min(Math.max(0, Number(width) || 0), Math.max(0, viewportWidth - inset * 2))
+      const maxLeft = Math.max(inset, viewportWidth - inset - panelWidth)
+      const left = Math.max(inset, Math.min(Number(anchor && anchor.left) || 0, maxLeft))
+      const anchorTop = anchor && anchor.top != null && Number.isFinite(Number(anchor.top)) ? Number(anchor.top) : (Number(anchor && anchor.bottom) || 0)
+      const anchorBottom = anchor && anchor.bottom != null && Number.isFinite(Number(anchor.bottom)) ? Number(anchor.bottom) : anchorTop
+      const naturalHeight = Math.max(0, Number(height) || 0)
+      const bottomLimit = Math.max(inset, viewportHeight - inset)
+      const belowTop = Math.min(Math.max(inset, anchorBottom + spacing), bottomLimit)
+      const belowSpace = Math.max(0, bottomLimit - belowTop)
+      const aboveBottom = Math.max(inset, Math.min(anchorTop - spacing, bottomLimit))
+      const aboveSpace = Math.max(0, aboveBottom - inset)
+      if (naturalHeight > belowSpace && aboveSpace > belowSpace) {
+        return { left, top: Math.max(inset, aboveBottom - naturalHeight), width: panelWidth, maxHeight: aboveSpace, placement: 'above' }
+      }
+      return { left, top: belowTop, width: panelWidth, maxHeight: belowSpace, placement: 'below' }
+    }
+
+    function PopupMenu({ anchor, trigger = null, label, width = 224, onClose, children, overlay = null, onEscape = null }) {
       const ref = useRef(null)
       const menuRef = useRef(null)
+      const [position, setPosition] = useState(() => ({ left: 8, top: 8, width, maxHeight: 300, placement: 'below' }))
       useEffect(() => {
         const node = menuRef.current
         if (node) {
@@ -1960,26 +1994,56 @@ window.__ModuleLoader__.load({
           if (typeof onEscape === 'function' && onEscape()) return
           onClose(true)
         }
-        const onViewport = () => onClose()
         document.addEventListener('mousedown', onDown)
         document.addEventListener('keydown', onKey)
-        window.addEventListener('resize', onViewport)
         return () => {
           document.removeEventListener('mousedown', onDown)
           document.removeEventListener('keydown', onKey)
-          window.removeEventListener('resize', onViewport)
         }
       }, [onClose])
-      const vw = typeof window !== 'undefined' ? window.innerWidth : 1024
-      const vh = typeof window !== 'undefined' ? window.innerHeight : 768
-      const menuLeft = Math.max(8, Math.min(anchor.left, vw - width - 8))
-      const top = Math.min(anchor.bottom + 4, Math.max(8, vh - Math.min(440, Math.max(160, vh - 16))))
-      const stacked = Boolean(preview) && menuLeft + width + previewWidth + 8 > vw
-      const flip = stacked && menuLeft - previewWidth - 8 >= 8
-      const previewOnLeft = flip
-      const rootLeft = previewOnLeft ? Math.max(8, menuLeft - previewWidth - 6) : menuLeft
-      const effectivePreviewWidth = Math.min(previewWidth, Math.max(160, vw - width - 24))
-      const maxMenuHeight = Math.max(120, vh - top - 8)
+      useLayoutEffect(() => {
+        let frame = null
+        const place = () => {
+          const node = menuRef.current
+          if (!node) return
+          const vw = window.visualViewport?.width || window.innerWidth || 1024
+          const vh = window.visualViewport?.height || window.innerHeight || 768
+          let live = anchor
+          if (trigger) {
+            if (!trigger.isConnected) { onClose(); return }
+            const rect = trigger.getBoundingClientRect()
+            if (rect.bottom <= 0 || rect.top >= vh || rect.right <= 0 || rect.left >= vw) { onClose(); return }
+            live = { left: Math.max(0, rect.left), right: Math.min(vw, rect.right), top: Math.max(0, rect.top), bottom: Math.min(vh, rect.bottom) }
+          }
+          const rect = node.getBoundingClientRect()
+          const height = Math.max(0, node.scrollHeight || rect.height)
+          const next = placePopupMenu({ anchor: live, width, height, vw, vh })
+          setPosition((previous) => (
+            previous.left === next.left && previous.top === next.top && previous.width === next.width
+              && previous.maxHeight === next.maxHeight && previous.placement === next.placement
+              ? previous : next
+          ))
+        }
+        const schedule = () => {
+          if (frame) return
+          frame = requestAnimationFrame(() => { frame = null; place() })
+        }
+        place()
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
+        if (observer && menuRef.current) observer.observe(menuRef.current)
+        window.addEventListener('resize', schedule)
+        window.addEventListener('scroll', schedule, true)
+        window.visualViewport?.addEventListener('resize', schedule)
+        window.visualViewport?.addEventListener('scroll', schedule)
+        return () => {
+          if (frame) cancelAnimationFrame(frame)
+          observer?.disconnect()
+          window.removeEventListener('resize', schedule)
+          window.removeEventListener('scroll', schedule, true)
+          window.visualViewport?.removeEventListener('resize', schedule)
+          window.visualViewport?.removeEventListener('scroll', schedule)
+        }
+      }, [anchor.left, anchor.right, anchor.top, anchor.bottom, width, trigger, onClose])
       const onKeyDown = (event) => {
         const node = menuRef.current
         if (!node) return
@@ -2004,23 +2068,17 @@ window.__ModuleLoader__.load({
         onBlur: (event) => {
           if (event.relatedTarget && !(ref.current && ref.current.contains(event.relatedTarget))) onClose()
         },
-        style: { width: `${width}px`, maxHeight: `${maxMenuHeight}px` },
+        style: { width: `${position.width}px`, maxHeight: `${position.maxHeight}px` },
       }, children)
-      const pane = preview ? h('div', {
-        key: 'preview', className: 'kwr-sb-pane', role: 'presentation',
-        style: { width: stacked && !flip ? `${Math.max(180, Math.min(width + 30, vw - 24))}px` : `${effectivePreviewWidth}px`, maxHeight: `${maxMenuHeight}px` },
-      }, preview) : null
-      const parts = preview ? (previewOnLeft ? [pane, menu] : [menu, pane]) : [menu]
+      const parts = [menu]
       if (overlay) parts.push(overlay)
       return h('div', {
         ref, className: 'kwr-sb-layer', 'data-kwr-layer': 'true',
+        'data-kwr-popup-placement': position.placement,
         onBlur: (event) => {
           if (event.relatedTarget && !(event.currentTarget.contains(event.relatedTarget))) onClose()
         },
-        style: {
-          left: `${stacked && !flip ? 8 : rootLeft}px`, top: `${top}px`,
-          flexDirection: stacked && !flip ? 'column' : 'row',
-        },
+        style: { left: `${position.left}px`, top: `${position.top}px` },
       }, parts)
     }
 
@@ -2214,7 +2272,6 @@ window.__ModuleLoader__.load({
       const dragSuppressClickRef = useRef(false)
       const triggerRefs = useRef(new Map())
       const searchRef = useRef(null)
-      const previewTimerRef = useRef(null)
       const pickerOpenRef = useRef(null)
       const pickerCloseRef = useRef(null)
       const dragSource = drag && drag.active ? { kind: drag.kind, id: drag.id } : null
@@ -2237,7 +2294,6 @@ window.__ModuleLoader__.load({
 
       const setMenuState = (next) => { menuRef.current = next; setMenu(next) }
       const closeMenu = useCallback((restore) => {
-        if (previewTimerRef.current) { clearTimeout(previewTimerRef.current); previewTimerRef.current = null }
         if (pickerOpenRef.current) { clearTimeout(pickerOpenRef.current); pickerOpenRef.current = null }
         if (pickerCloseRef.current) { clearTimeout(pickerCloseRef.current); pickerCloseRef.current = null }
         const current = menuRef.current
@@ -2516,10 +2572,18 @@ window.__ModuleLoader__.load({
         event.preventDefault()
         event.stopPropagation()
         const rect = event.currentTarget.getBoundingClientRect()
+        if (event.type === 'contextmenu') {
+          const point = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) && (event.clientX !== 0 || event.clientY !== 0)
+          const anchor = point
+            ? { left: event.clientX, right: event.clientX, top: event.clientY, bottom: event.clientY }
+            : { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+          setMenuState({ kind: 'workspace', wsId: workspaceId, mode: 'main', triggerKey: null, anchor })
+          return
+        }
         const triggerKey = 'more:' + workspaceId
         setMenuState({
           kind: 'workspace', wsId: workspaceId, mode: 'main', triggerKey,
-          anchor: { left: rect.left, right: rect.right, bottom: rect.bottom },
+          anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
         })
       }
       const openMoreMenu = (event) => {
@@ -2528,7 +2592,7 @@ window.__ModuleLoader__.load({
         const rect = event.currentTarget.getBoundingClientRect()
         setMenuState({
           kind: 'more', triggerKey: 'more:toolbar',
-          anchor: { left: rect.left, right: rect.right, bottom: rect.bottom },
+          anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
         })
       }
       const openViewOptionsMenu = (event) => {
@@ -2537,7 +2601,7 @@ window.__ModuleLoader__.load({
         const rect = event.currentTarget.getBoundingClientRect()
         setMenuState({
           kind: 'view', triggerKey: 'view:toolbar',
-          anchor: { left: rect.left, right: rect.right, bottom: rect.bottom },
+          anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
         })
       }
 
@@ -2676,6 +2740,17 @@ window.__ModuleLoader__.load({
           const outcome = syncOutcomeNotice(value, share)
           setNotice({ tone: outcome.tone, text: outcome.text })
         }
+      }
+      const archiveAllWorkspaceSessions = async (workspace) => {
+        closeMenu(true)
+        if (!uiWorkspaceService || typeof uiWorkspaceService.archiveAllSessions !== 'function') {
+          showError(new Error(t('sidebar.archiveAllUnavailable'))); return
+        }
+        await runAction('archive-all:' + workspace.workspaceId, async () => {
+          const archived = await uiWorkspaceService.archiveAllSessions(workspace.workspaceId)
+          return { ok: true, archivedCount: Array.isArray(archived) ? archived.length : null }
+        }, (result) => result && Number.isFinite(result.archivedCount)
+          ? `${t('sidebar.archiveAllDone')} · ${result.archivedCount}` : t('sidebar.archiveAllDone'))
       }
 
       const addParentWorkspace = async (workspace) => {
@@ -2843,6 +2918,19 @@ window.__ModuleLoader__.load({
           setNotice({ tone: 'error', text: `${t('sessionMenu.openFailed')}: ${String(error?.message || error)}` })
         }
       }
+      const openWorkspaceFolder = async (workspace) => {
+        closeMenu(true)
+        const path = workspace && typeof workspace.path === 'string' ? workspace.path : ''
+        if (!desktopFilesService || typeof desktopFilesService.open !== 'function' || path === '') {
+          showInfo(t('sessionMenu.openUnavailable')); return
+        }
+        try {
+          const result = await desktopFilesService.open({ path })
+          if (result && result.ok === false) throw new Error(result.error?.message || result.error || t('sessionMenu.openFailed'))
+        } catch (error) {
+          setNotice({ tone: 'error', text: `${t('sessionMenu.openFailed')}: ${String(error?.message || error)}` })
+        }
+      }
       const openRenameDialog = (row) => {
         closeMenu(false)
         const summary = sessionSnap && sessionSnap.byId ? sessionSnap.byId[row.id] : null
@@ -2864,7 +2952,7 @@ window.__ModuleLoader__.load({
         const rect = event.currentTarget.getBoundingClientRect()
         setMenuState({
           kind: 'session', sessionId: row.id, triggerKey: 'session-more:' + row.id,
-          anchor: { left: rect.left, right: rect.right, bottom: rect.bottom },
+          anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
         })
       }
 
@@ -3048,7 +3136,6 @@ window.__ModuleLoader__.load({
       useEffect(() => () => {
         const active = dragRef.current
         if (active && typeof active.cleanup === 'function') active.cleanup(false)
-        if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
         if (pickerOpenRef.current) clearTimeout(pickerOpenRef.current)
         if (pickerCloseRef.current) clearTimeout(pickerCloseRef.current)
       }, [])
@@ -3062,9 +3149,7 @@ window.__ModuleLoader__.load({
           activity: row.running || summary?.running ? 'running' : (statusEntry && statusEntry.completionUnread === true ? 'completed' : 'idle'),
         }
         const menuOpen = Boolean(menu && menu.kind === 'session' && menu.sessionId === row.id)
-        const sessionBusy = typeof busy === 'string' && busy.startsWith('session:' + row.id + ':')
-        const pinBusy = busy === 'session:' + row.id + ':pin'
-        const archiveBusy = busy === 'session:' + row.id + ':archive' || busy === 'session:' + row.id + ':archive-stop' || busy === 'session:' + row.id + ':unarchive'
+        const goalProgress = goalProgressOf(summary)
         return h('div', {
           key: 'session:' + row.id, role: 'treeitem', className: 'kwr-sb-row kwr-sb-session-row',
           style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` }, 'aria-level': depth + 1,
@@ -3080,6 +3165,7 @@ window.__ModuleLoader__.load({
             'aria-disabled': row.archived ? 'true' : undefined,
             onClick: () => openSession(row),
           }, [
+            h('span', { key: 'branch', className: 'kwr-sb-branch', 'aria-hidden': true }, h(SvgIcon, { name: 'branch', size: 12 })),
             h('span', { key: 'label', className: 'kwr-sb-session-label' }, row.label),
             row.running && h('span', { key: 'running', className: 'kwr-sb-run', 'aria-hidden': true }),
             row.pinned && h('span', { key: 'pinned', className: 'kwr-sb-pin', 'aria-hidden': true }, h(SvgIcon, { name: 'pin', size: 12 })),
@@ -3095,21 +3181,12 @@ window.__ModuleLoader__.load({
               onMouseDown: (event) => event.stopPropagation(),
               onClick: (event) => openSessionMenu(row, event),
             }, h(SvgIcon, { name: 'more', size: 14 })),
-            h('button', {
-              key: 'archive', type: 'button', className: 'kwr-sb-iconbtn',
-              title: t(row.archived ? 'sessionMenu.unarchive' : 'sessionMenu.archive'),
-              'aria-label': `${t(row.archived ? 'sessionMenu.unarchive' : 'sessionMenu.archive')}: ${row.label}`,
-              disabled: sessionBusy || archiveBusy,
-              onClick: (event) => { event.stopPropagation(); if (row.archived) unarchiveSessionRow(row); else archiveSessionRow(row) },
-            }, h(SvgIcon, { name: 'archive', size: 14 })),
-            !row.archived && h('button', {
-              key: 'pin', type: 'button', className: 'kwr-sb-iconbtn',
-              title: t(row.pinned ? 'sessionMenu.unpin' : 'sessionMenu.pin'),
-              'aria-label': `${t(row.pinned ? 'sessionMenu.unpin' : 'sessionMenu.pin')}: ${row.label}`,
-              disabled: sessionBusy || pinBusy,
-              onClick: (event) => { event.stopPropagation(); pinSessionRow(row) },
-            }, h(SvgIcon, { name: 'pin', size: 14 })),
           ]),
+          sessionActivity.activity === 'running' && goalProgress != null
+            && h('span', {
+              key: 'progress', className: 'kwr-sb-progress', 'aria-hidden': true,
+              style: { '--kwr-progress-pct': `${Math.round(goalProgress * 1000) / 10}%` },
+            }),
         ])
       }
 
@@ -3126,14 +3203,21 @@ window.__ModuleLoader__.load({
         const hasContent = node.sessions.length > 0 || childWorkspaces.length > 0
         return h('div', { key: node.key, role: 'none' }, [
           h('div', {
-            key: 'row', className: 'kwr-sb-row', role: 'treeitem', 'aria-level': depth + 1,
+            key: 'row', className: 'kwr-sb-row kwr-sb-workspace-row', role: 'treeitem', 'aria-level': depth + 1,
             'aria-expanded': open ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` },
             'data-clickable': 'true', 'data-menu-open': menuOpen ? 'true' : 'false',
             'data-recency': activity.tier, 'data-activity': activity.activity, title: recencyTitle(activity),
             'data-kwr-drop': 'workspace', 'data-kwr-id': node.id,
             'data-drop': dropAttribute('workspace', node.id),
             'data-drag-source': dragSource && dragSource.kind === 'workspace' && dragSource.id === node.id ? 'true' : undefined,
+            onContextMenu: (event) => openWorkspaceMenu(node.id, event),
           }, [
+            h('button', {
+              key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.pickupWorkspace', { name: node.title }),
+              'aria-label': `${t('drag.pickupWorkspace', { name: node.title })}`, disabled: Boolean(busy),
+              onMouseDown: (event) => event.stopPropagation(),
+              onPointerDown: (event) => beginLongPress(event, 'workspace', node.id, node.title, { immediate: true }),
+            }, h(SvgIcon, { name: 'grip', size: 14 })),
             h('button', {
               key: 'main', type: 'button', className: 'kwr-sb-main', title: node.path || node.title,
               'data-kwr-drag-handle': 'workspace',
@@ -3142,15 +3226,9 @@ window.__ModuleLoader__.load({
             }, [
               h('span', { key: 'chev', className: 'kwr-sb-chev', 'data-open': open ? 'true' : 'false', 'data-empty': hasContent ? 'false' : 'true', 'aria-hidden': true }, h(SvgIcon, { name: 'chevron', size: 12 })),
               h('span', { key: 'folder', className: 'kwr-sb-folder', 'aria-hidden': true }, h(SvgIcon, { name: 'folder', size: 14 })),
-              h('span', { key: 'title', className: 'kwr-sb-title' }, node.title),
+              h('span', { key: 'title', className: 'kwr-sb-title kwr-sb-workspace-title' }, node.title),
             ]),
             h('span', { key: 'actions', className: 'kwr-sb-actions' }, [
-              h('button', {
-                key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.pickupWorkspace', { name: node.title }),
-                'aria-label': `${t('drag.pickupWorkspace', { name: node.title })}`, disabled: Boolean(busy),
-                onMouseDown: (event) => event.stopPropagation(),
-                onPointerDown: (event) => beginLongPress(event, 'workspace', node.id, node.title, { immediate: true }),
-              }, h(SvgIcon, { name: 'grip', size: 14 })),
               h('button', {
                 key: 'new', type: 'button', className: 'kwr-sb-iconbtn', title: t('sidebar.newSessionIn'),
                 'aria-label': `${t('sidebar.newSessionIn')}: ${node.title}`, disabled: Boolean(busy),
@@ -3201,7 +3279,7 @@ window.__ModuleLoader__.load({
         const raw = groupById.get(group.id) || group
         return h('div', { key: group.key, role: 'none' }, [
           h('div', {
-            key: 'row', className: 'kwr-sb-row', role: 'treeitem', 'aria-level': depth + 1,
+            key: 'row', className: 'kwr-sb-row kwr-sb-group-row', role: 'treeitem', 'aria-level': depth + 1,
             'aria-expanded': open ? 'true' : 'false', 'data-clickable': 'true',
             'data-menu-open': menuOpen ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` },
             'data-recency': activity.tier, 'data-activity': activity.activity, title: recencyTitle(activity),
@@ -3209,6 +3287,12 @@ window.__ModuleLoader__.load({
             'data-drop': dropAttribute('group', group.id),
             'data-drag-source': dragSource && dragSource.kind === 'group' && dragSource.id === group.id ? 'true' : undefined,
           }, [
+            h('button', {
+              key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.pickupGroup', { name: group.title }),
+              'aria-label': `${t('drag.pickupGroup', { name: group.title })}`, disabled: Boolean(busy),
+              onMouseDown: (event) => event.stopPropagation(),
+              onPointerDown: (event) => beginLongPress(event, 'group', group.id, group.title, { immediate: true }),
+            }, h(SvgIcon, { name: 'grip', size: 14 })),
             h('button', {
               key: 'main', type: 'button', className: 'kwr-sb-main',
               disabled: searching,
@@ -3221,12 +3305,6 @@ window.__ModuleLoader__.load({
               h('span', { key: 'title', className: 'kwr-sb-title kwr-sb-group-title' }, group.title),
             ]),
             h('span', { key: 'actions', className: 'kwr-sb-actions' }, [
-              h('button', {
-                key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.pickupGroup', { name: group.title }),
-                'aria-label': `${t('drag.pickupGroup', { name: group.title })}`, disabled: Boolean(busy),
-                onMouseDown: (event) => event.stopPropagation(),
-                onPointerDown: (event) => beginLongPress(event, 'group', group.id, group.title, { immediate: true }),
-              }, h(SvgIcon, { name: 'grip', size: 14 })),
               h('button', {
                 key: 'up', type: 'button', className: 'kwr-sb-iconbtn', title: t('group.moveUp'),
                 'aria-label': `${t('group.moveUp')}: ${group.title}`, disabled: Boolean(busy) || siblingIndex <= 0,
@@ -3277,7 +3355,7 @@ window.__ModuleLoader__.load({
                   const rect = event.currentTarget.getBoundingClientRect()
                   setMenuState({
                     kind: 'group', groupId: group.id, mode: 'main', triggerKey: 'group-more:' + group.id,
-                    anchor: { left: rect.left, right: rect.right, bottom: rect.bottom },
+                    anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
                   })
                 },
               }, h(SvgIcon, { name: 'more' })),
@@ -3303,14 +3381,14 @@ window.__ModuleLoader__.load({
         const open = isBucketOpen(key)
         return h('div', { key, role: 'none' }, [
           h('div', {
-            key: 'row', className: 'kwr-sb-row', role: 'treeitem', 'aria-level': depth + 1,
+            key: 'row', className: 'kwr-sb-row kwr-sb-bucket-row', role: 'treeitem', 'aria-level': depth + 1,
             'aria-expanded': open ? 'true' : 'false', 'data-clickable': 'true',
             style: { '--kwr-depth': Math.min(depth, 5) },
           }, [
             h('button', { key: 'main', type: 'button', className: 'kwr-sb-main', onClick: () => toggleCollapsed(key) }, [
               h('span', { key: 'chev', className: 'kwr-sb-chev', 'data-open': open ? 'true' : 'false', 'aria-hidden': true }, h(SvgIcon, { name: 'chevron', size: 12 })),
-              h('span', { key: 'dot', className: 'kwr-sb-dot', 'aria-hidden': true }),
-              h('span', { key: 'title', className: 'kwr-sb-title kwr-sb-group-title' }, title),
+              h('span', { key: 'mark', className: 'kwr-sb-bucket-mark', 'aria-hidden': true }),
+              h('span', { key: 'title', className: 'kwr-sb-title kwr-sb-bucket-title' }, title),
               count > 0 && h('span', { key: 'count', className: 'kwr-sb-count' }, String(count)),
             ]),
           ]),
@@ -3325,17 +3403,6 @@ window.__ModuleLoader__.load({
       const menuWorkspace = menu && menu.kind === 'workspace'
         ? nativeWorkspaces.find((workspace) => String(workspace.workspaceId) === String(menu.wsId))
         : null
-
-      const scheduleGroupPreview = (open, delay) => {
-        if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
-        previewTimerRef.current = setTimeout(() => {
-          previewTimerRef.current = null
-          const current = menuRef.current
-          if (!current || current.kind !== 'workspace' || current.mode !== 'main') return
-          if (Boolean(current.previewGroups) === Boolean(open)) return
-          setMenuState({ ...current, previewGroups: Boolean(open) })
-        }, delay)
-      }
 
       const cancelPickerClose = () => {
         if (pickerCloseRef.current) { clearTimeout(pickerCloseRef.current); pickerCloseRef.current = null }
@@ -3446,7 +3513,7 @@ window.__ModuleLoader__.load({
             onClick: () => run(item.id),
           }))
         }
-        return h(PopupMenu, { key: 'session-menu', anchor: menu.anchor, width: 258, label: `${t('sessionMenu.more')}: ${row.label}`, onClose: closeMenu }, children)
+        return h(PopupMenu, { key: 'session-menu', anchor: menu.anchor, trigger: triggerRefs.current.get(menu.triggerKey), width: 258, label: `${t('sessionMenu.more')}: ${row.label}`, onClose: closeMenu }, children)
       }
 
       const renderGroupPickerFlyouts = () => {
@@ -3590,87 +3657,12 @@ window.__ModuleLoader__.load({
         const share = shareByWorkspace.get(workspace.workspaceId)
         const currentGroup = groupIdOf(workspace.workspaceId)
         const disabled = Boolean(busy)
-        const pickerInput = menu.previewGroups && inlineGroup && inlineGroup.scope === 'picker' && inlineGroup.assignWorkspaceId === workspace.workspaceId
-          ? inlineGroup : null
-        const childCounts = new Map()
-        for (const group of groups) if (group && !group.deleted && group.parentId) childCounts.set(group.parentId, (childCounts.get(group.parentId) || 0) + 1)
-        const preview = menu.previewGroups && menu.mode === 'main' ? h('div', {
-          key: 'group-preview-body', className: 'kwr-sb-preview-body', 'data-kwr-preview': 'true',
-          onMouseEnter: () => { if (previewTimerRef.current) { clearTimeout(previewTimerRef.current); previewTimerRef.current = null } },
-          onMouseLeave: () => scheduleGroupPreview(false, 220),
-          onFocus: () => { if (previewTimerRef.current) { clearTimeout(previewTimerRef.current); previewTimerRef.current = null } },
-          onKeyDown: (event) => {
-            const items = [...event.currentTarget.querySelectorAll('[role="treeitem"]:not(:disabled)')]
-            if (items.length === 0) return
-            const index = items.indexOf(document.activeElement)
-            if (event.key === 'ArrowDown') { event.preventDefault(); items[(index + 1 + items.length) % items.length]?.focus() }
-            else if (event.key === 'ArrowUp') { event.preventDefault(); items[(index - 1 + items.length) % items.length]?.focus() }
-            else if (event.key === 'Home') { event.preventDefault(); items[0]?.focus() }
-            else if (event.key === 'End') { event.preventDefault(); items[items.length - 1]?.focus() }
-          },
-        }, [
-          h('div', { key: 'ph', className: 'kwr-sb-preview-head' }, [
-            h('strong', { key: 't' }, t('group.previewTitle')),
-            h('span', { key: 'h' }, t('group.previewHint')),
-          ]),
-          h('button', {
-            key: 'root-none', type: 'button', role: 'treeitem', 'aria-level': 1, 'aria-selected': !currentGroup ? 'true' : 'false',
-            className: 'kwr-sb-mi kwr-sb-gp-row', disabled, style: { '--kwr-gp-depth': 0 },
-            onClick: () => assignWorkspace(workspace, null),
-          }, [
-            h('span', { key: 'dot', className: 'kwr-sb-gp-dot', style: { background: 'var(--dsw-alias-label-secondary,#81858c)' }, 'aria-hidden': true }),
-            h('span', { key: 'label', className: 'kwr-sb-mi-label' }, t('group.previewRoot')),
-            !currentGroup && h('span', { key: 'check', className: 'kwr-sb-mi-check', 'aria-hidden': true }, h(SvgIcon, { name: 'check', size: 13 })),
-          ]),
-          ...orderedGroups.flatMap((entry) => {
-            const count = childCounts.get(entry.id) || 0
-            const guides = entry.depth > 0 ? '│ '.repeat(entry.depth - 1) + '├─' : ''
-            const row = h('div', {
-              key: 'pick:' + entry.id, role: 'none',
-              style: { display: 'flex', alignItems: 'center', gap: '1px', '--kwr-gp-depth': entry.depth },
-            }, [
-              h('button', {
-                key: 'row', type: 'button', role: 'treeitem', 'aria-level': entry.depth + 1,
-                'aria-selected': currentGroup === entry.id ? 'true' : 'false',
-                className: 'kwr-sb-mi kwr-sb-gp-row', disabled,
-                onClick: () => assignWorkspace(workspace, entry.id),
-              }, [
-                h('span', { key: 'guide', className: 'kwr-sb-guide', 'aria-hidden': true }, guides),
-                h('span', { key: 'dot', className: 'kwr-sb-gp-dot', style: { background: entry.color || 'var(--dsw-alias-label-secondary,#81858c)' }, 'aria-hidden': true }),
-                h('span', { key: 'label', className: 'kwr-sb-mi-label' }, entry.title),
-                count > 0 && h('span', { key: 'count', className: 'kwr-sb-gp-sub' }, t('group.previewCount', { count })),
-                currentGroup === entry.id && h('span', { key: 'check', className: 'kwr-sb-mi-check', 'aria-hidden': true }, h(SvgIcon, { name: 'check', size: 13 })),
-              ]),
-              h('button', {
-                key: 'plus', type: 'button', className: 'kwr-sb-gp-add', disabled: Boolean(busy),
-                title: `${t('group.newChildAndAssign')}: ${entry.title}`,
-                'aria-label': `${t('group.createChildAndAssign')}: ${entry.title}`,
-                onClick: (event) => {
-                  event.stopPropagation()
-                  setInlineGroup({ parentId: entry.id, assignWorkspaceId: workspace.workspaceId, scope: 'picker' })
-                },
-              }, h(SvgIcon, { name: 'plus', size: 12 })),
-            ])
-            const input = pickerInput && pickerInput.parentId === entry.id
-              ? h(InlineInput, {
-                key: 'input:' + entry.id, placeholder: t('group.childName'), label: t('group.childName'), busy: busy === 'group-new',
-                onSubmit: (name) => createGroupFor(name, entry.id, workspace.workspaceId),
-                onCancel: () => setInlineGroup(null),
-              }) : null
-            return input ? [row, input] : [row]
-          }),
-          h('div', { key: 'psep', className: 'kwr-sb-sep', role: 'separator' }),
-          pickerInput && pickerInput.parentId === null && h(InlineInput, {
-            key: 'input:root', placeholder: t('group.namePlaceholder'), label: t('group.namePlaceholder'), busy: busy === 'group-new',
-            onSubmit: (name) => createGroupFor(name, null, workspace.workspaceId),
-            onCancel: () => setInlineGroup(null),
-          }),
-          h(MenuItem, {
-            key: 'new-group', icon: 'plus', label: t('group.newRootAndAssign'), disabled,
-            onClick: () => setInlineGroup({ parentId: null, assignWorkspaceId: workspace.workspaceId, scope: 'picker' }),
-          }),
-        ]) : null
         const paused = Boolean(share && share.syncEnabled === false)
+        const archivedIds = new Set(Array.isArray(workspaceSnap?.archivedSessionIds) ? workspaceSnap.archivedSessionIds : [])
+        const memberIds = Array.isArray(workspace.sessionIds) ? workspace.sessionIds : []
+        const allArchived = memberIds.length === 0 || memberIds.every((id) => archivedIds.has(id))
+        const canArchiveAll = Boolean(uiWorkspaceService && typeof uiWorkspaceService.archiveAllSessions === 'function')
+        const canReveal = Boolean(desktopFilesService && typeof desktopFilesService.open === 'function' && workspace.path)
         const onMenuEscape = () => {
           const current = menuRef.current
           if (!current || current.kind !== 'workspace' || !current.picker) return false
@@ -3679,7 +3671,7 @@ window.__ModuleLoader__.load({
           return true
         }
         return h(PopupMenu, {
-          key: 'ws-menu-main', anchor: menu.anchor, width: 250, label: `${t('sidebar.moreFor')}: ${title}`, onClose: closeMenu,
+          key: 'ws-menu-main', anchor: menu.anchor, trigger: triggerRefs.current.get(menu.triggerKey), width: 250, label: `${t('sidebar.moreFor')}: ${title}`, onClose: closeMenu,
           onEscape: onMenuEscape, overlay: renderGroupPickerFlyouts(),
         }, [
           h('div', { key: 'head', className: 'kwr-sb-subhead' }, title),
@@ -3715,6 +3707,14 @@ window.__ModuleLoader__.load({
               openPickerRoot({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }, 0, true)
             },
           }),
+          h(MenuItem, {
+            key: 'reveal-workspace', icon: 'folder', label: t('sidebar.revealWorkspace'),
+            disabled: !canReveal, onClick: () => openWorkspaceFolder(workspace),
+          }),
+          h(MenuItem, {
+            key: 'archive-all-sessions', icon: 'archive', label: t('sidebar.archiveAllSessions'),
+            disabled: disabled || !canArchiveAll || allArchived, onClick: () => archiveAllWorkspaceSessions(workspace),
+          }),
           h(MenuItem, { key: 'rename', icon: 'edit', label: t('sidebar.renameWorkspace'), disabled, onClick: () => renameWorkspace(workspace, title) }),
           h('div', { key: 'sep1', className: 'kwr-sb-sep', role: 'separator' }),
           share
@@ -3735,6 +3735,11 @@ window.__ModuleLoader__.load({
             meta: share ? t('sidebar.deleteBlocked') : undefined, metaTitle: share ? t('sidebar.deleteBlocked') : undefined,
             disabled: disabled || Boolean(share), onClick: () => deleteWorkspace(workspace, title),
           }),
+          h('div', { key: 'sep3', className: 'kwr-sb-sep', role: 'separator' }),
+          h(MenuItem, {
+            key: 'native-sidebar', icon: 'back', label: t('sidebar.useNative'),
+            onClick: () => { closeMenu(false); if (typeof onUseNative === 'function') onUseNative() },
+          }),
         ])
       }
 
@@ -3747,7 +3752,7 @@ window.__ModuleLoader__.load({
           const legal = flattenLogicalGroups(groups, { excludeSubtreeOf: raw.id })
           const currentParent = raw.parentId || null
           return h(PopupMenu, {
-            key: 'group-move-menu', anchor: menu.anchor, width: 252, label: t('group.moveTitle'), onClose: closeMenu,
+            key: 'group-move-menu', anchor: menu.anchor, trigger: triggerRefs.current.get(menu.triggerKey), width: 252, label: t('group.moveTitle'), onClose: closeMenu,
           }, [
             h(MenuItem, { key: 'back', icon: 'back', label: t('sidebar.back'), onClick: () => setMenuState({ ...menu, mode: 'main' }) }),
             h('div', { key: 'head', className: 'kwr-sb-subhead' }, t('group.moveTitle')),
@@ -3769,7 +3774,7 @@ window.__ModuleLoader__.load({
         const siblings = orderedGroups.filter((entry) => (entry.parentId || null) === (raw.parentId || null) && !isGroupEffectivelyHidden(entry.id, groupById))
         const siblingIndex = siblings.findIndex((entry) => entry.id === raw.id)
         return h(PopupMenu, {
-          key: 'group-menu', anchor: menu.anchor, width: 244, label: `${t('group.actions')}: ${title}`, onClose: closeMenu,
+          key: 'group-menu', anchor: menu.anchor, trigger: triggerRefs.current.get(menu.triggerKey), width: 244, label: `${t('group.actions')}: ${title}`, onClose: closeMenu,
         }, [
           h('div', { key: 'head', className: 'kwr-sb-subhead' }, title),
           h(MenuItem, {
@@ -3798,7 +3803,7 @@ window.__ModuleLoader__.load({
         if (!menu || menu.kind !== 'view') return null
         const choose = (patch) => { closeMenu(true); updateSidebarView(patch) }
         return h(PopupMenu, {
-          key: 'view-menu', anchor: menu.anchor, width: 324, label: t('viewOptions.label'), onClose: closeMenu,
+          key: 'view-menu', anchor: menu.anchor, trigger: triggerRefs.current.get(menu.triggerKey), width: 324, label: t('viewOptions.label'), onClose: closeMenu,
         }, [
           h('div', { key: 'group-label', className: 'kwr-sb-subhead' }, t('viewOptions.groupBy')),
           h(MenuItem, {
@@ -3851,7 +3856,7 @@ window.__ModuleLoader__.load({
       const renderMoreMenu = () => {
         if (!menu || menu.kind !== 'more') return null
         return h(PopupMenu, {
-          key: 'more-menu', anchor: menu.anchor, width: 232, label: t('sidebar.more'), onClose: closeMenu,
+          key: 'more-menu', anchor: menu.anchor, trigger: triggerRefs.current.get(menu.triggerKey), width: 232, label: t('sidebar.more'), onClose: closeMenu,
         }, [
           h(MenuItem, {
             key: 'native', icon: 'back', label: t('sidebar.useNative'),
@@ -5614,8 +5619,11 @@ window.__ModuleLoader__.load({
       __test: {
         buildWorkspaceSidebarModel,
         filterWorkspaceSidebarModel,
+        placePopupMenu,
         createRelayTreeStore,
         sessionTitleOf,
+        sessionTooltipOf,
+        goalProgressOf,
         syncOutcomeNotice,
         workspaceGroupTarget,
         isWorkspaceExpanded,

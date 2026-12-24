@@ -1,6 +1,6 @@
 {
   "name": "@local/kyoki-workstation-relay",
-  "version": "0.9.4",
+  "version": "0.9.6",
   "private": true,
   "type": "module",
   "description": "Kyoki 同步 syncs DSH workspaces asynchronously over LAN, WebDAV, SFTP or local paths, with a grouped sidebar, session scope, and cross-device mappings.",

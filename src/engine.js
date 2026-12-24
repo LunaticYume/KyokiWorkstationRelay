@@ -14,6 +14,7 @@ import { createQueue, queueKey } from './queue.js'
 import { candidatesFor, createExcluder, scanTree } from './scan.js'
 import { mergePartitions, mergeShares, reconcileMappings } from './metadata-sync.js'
 import { isV2, mergeDoc, migrateDoc } from './groups.js'
+import { isSafeId, safeChildPath } from './ids.js'
 import { resolveMode } from './treerules.js'
 import { copyFileInChunks, partPathOf, readStreamToPart, removeQuietly, resolveInside } from './transfer.js'
 
@@ -116,7 +117,9 @@ export function createEngine({ store, config, endpoints = {}, logger = console, 
   // ------------------------------------------------------------------ helpers
 
   function shareDir(shareId) {
-    return path.join(store.root, 'shares', shareId)
+    const dir = safeChildPath(store.root, 'shares', shareId)
+    if (!dir) throw new Error(`invalid shareId for storage path: ${String(shareId)}`)
+    return dir
   }
 
   function indexOf(share) {
@@ -987,7 +990,7 @@ export function createEngine({ store, config, endpoints = {}, logger = console, 
           .filter((group) => group && typeof group.id === 'string' && !group.deleted)
           .map((group) => ({ id: group.id, title: group.title ?? '', parentId: group.parentId ?? null, order: group.order ?? 0 })),
         workspaces: (Array.isArray(remote.workspaceOffers) ? remote.workspaceOffers : [])
-          .filter((entry) => entry && typeof entry.shareId === 'string' && typeof entry.relativeDir === 'string' && typeof entry.leafName === 'string')
+          .filter((entry) => entry && typeof entry.shareId === 'string' && isSafeId(entry.shareId) && typeof entry.relativeDir === 'string' && typeof entry.leafName === 'string')
           .map((entry) => ({ shareId: entry.shareId, groupId: entry.groupId ?? null, relativeDir: entry.relativeDir, leafName: entry.leafName, displayTitle: entry.displayTitle ?? entry.leafName })),
       }
       const previousOffers = mappingDoc.peerOffers?.[peer.peerId]

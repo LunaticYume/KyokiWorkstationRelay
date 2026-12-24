@@ -8,6 +8,7 @@ import { createEngine, ensureDeviceId } from './src/engine.js'
 import { TRANSPORT_FIELDS, TRANSPORTS } from './src/endpoints/index.js'
 import { hashText } from './src/hash.js'
 import { createMetastore, storageRoot } from './src/metastore.js'
+import { isSafeId, safeChildPath } from './src/ids.js'
 import { createExcluder } from './src/scan.js'
 import { closePairingWindows, createPeerServer, isPairingCodeActive, openPairingWindow } from './src/server.js'
 import { resolveInside } from './src/transfer.js'
@@ -27,7 +28,7 @@ import {
 
 export const name = '@local/kyoki-workstation-relay'
 const NAMESPACE = 'relay'
-const VERSION = '0.9.4'
+const VERSION = '0.9.6'
 const SHARE_MODES = ['send-receive', 'send-only', 'receive-only']
 const PEER_DIRECTIONS = ['both', 'send', 'receive', 'off']
 
@@ -176,9 +177,11 @@ export function apply(ctx, config) {
       // Outbound secrets (token, password, passphrase) are merged in here, so an
       // endpoint factory never has to know where they are stored.
       const stored = readSecrets()[peer.peerId]
+      const mirrorDir = context.mirrorDir ?? safeChildPath(root, 'mirrors', peer.peerId)
+      if (!mirrorDir) throw new Error(`invalid peerId for storage path: ${String(peer.peerId)}`)
       return factory(stored ? { ...peer, ...stored } : peer, {
         shareId: context.shareId,
-        mirrorDir: context.mirrorDir ?? path.join(root, 'mirrors', peer.peerId),
+        mirrorDir,
       })
     }
   }
@@ -201,7 +204,7 @@ export function apply(ctx, config) {
   })
 
   const server = createPeerServer({
-    store, engine, config: runtimeConfig, logger,
+    store, engine, config: runtimeConfig, logger, appVersion: VERSION,
     getWorkspaceOffers: async () => {
       const shares = store.readShares().shares
       const doc = loadGroupsDoc()
@@ -839,9 +842,10 @@ export function apply(ctx, config) {
       : existing?.sessionSyncIds ?? []
     if (sessionSyncIds === null) return { error: 'share: sessionSyncIds must be an array' }
     const now = Date.now()
-    const shareId = typeof input.shareId === 'string' && input.shareId.trim() !== ''
-      ? input.shareId.trim()
-      : existing?.shareId ?? crypto.randomUUID()
+    const requestedShareId = typeof input.shareId === 'string' ? input.shareId.trim() : ''
+    if (requestedShareId !== '' && !isSafeId(requestedShareId)) return { error: 'share: invalid shareId' }
+    const shareId = requestedShareId !== '' ? requestedShareId : existing?.shareId ?? crypto.randomUUID()
+    if (!isSafeId(shareId)) return { error: 'share: invalid shareId' }
     return {
       shareId,
       title: String(input.title ?? existing?.title ?? (rootPath ? path.basename(rootPath) : shareId)),
@@ -892,6 +896,7 @@ export function apply(ctx, config) {
   function removeShare(shareId) {
     const id = typeof shareId === 'string' ? shareId.trim() : ''
     if (id === '') return { ok: false, error: 'removeShare: shareId is required' }
+    if (!isSafeId(id)) return { ok: false, error: 'removeShare: invalid shareId' }
     const doc = store.readShares()
     const before = doc.shares.length
     const removedShare = doc.shares.find((share) => share.shareId === id) ?? null
@@ -910,7 +915,8 @@ export function apply(ctx, config) {
       }
     }
     engine.queue.dropWhere((entry) => entry.shareId === id)
-    fs.rmSync(path.join(root, 'shares', id), { recursive: true, force: true })
+    const shareDir = safeChildPath(root, 'shares', id)
+    if (shareDir) fs.rmSync(shareDir, { recursive: true, force: true })
     return { ok: true, removed: id }
   }
 
@@ -921,9 +927,10 @@ export function apply(ctx, config) {
     if (!Object.hasOwn(TRANSPORTS, kind)) {
       return { error: `peer: kind must be one of ${Object.keys(TRANSPORTS).join(', ')}` }
     }
-    const peerId = typeof input.peerId === 'string' && input.peerId.trim() !== ''
-      ? input.peerId.trim()
-      : existing?.peerId ?? crypto.randomUUID()
+    const requestedPeerId = typeof input.peerId === 'string' ? input.peerId.trim() : ''
+    if (requestedPeerId !== '' && !isSafeId(requestedPeerId)) return { error: 'peer: invalid peerId' }
+    const peerId = requestedPeerId !== '' ? requestedPeerId : existing?.peerId ?? crypto.randomUUID()
+    if (!isSafeId(peerId)) return { error: 'peer: invalid peerId' }
     const record = {
       peerId,
       kind,
@@ -988,6 +995,7 @@ export function apply(ctx, config) {
   function removePeer(peerId) {
     const id = typeof peerId === 'string' ? peerId.trim() : ''
     if (id === '') return { ok: false, error: 'removePeer: peerId is required' }
+    if (!isSafeId(id)) return { ok: false, error: 'removePeer: invalid peerId' }
     const doc = store.readPeers()
     const before = doc.peers.length
     doc.peers = doc.peers.filter((peer) => peer.peerId !== id)
@@ -997,7 +1005,8 @@ export function apply(ctx, config) {
     delete secrets[id]
     writeSecrets(secrets)
     engine.queue.dropWhere((entry) => entry.peerId === id)
-    fs.rmSync(path.join(root, 'mirrors', id), { recursive: true, force: true })
+    const mirrorDir = safeChildPath(root, 'mirrors', id)
+    if (mirrorDir) fs.rmSync(mirrorDir, { recursive: true, force: true })
     return { ok: true, removed: id }
   }
 
@@ -1265,7 +1274,7 @@ export function apply(ctx, config) {
   }
 
   sessionSync = createSessionSync({
-    store, root, archiveRoot, deviceId: device.deviceId, logger,
+    store, root, archiveRoot, deviceId: device.deviceId, logger, appVersion: VERSION,
     getPersistence: () => serviceOf(ctx, 'sessionPersistence'),
     getAttachments: () => serviceOf(ctx, 'attachments'),
     getWorkspaceIds: (workspaceId) => workspaceSessionIds(workspaceId),
@@ -1504,6 +1513,7 @@ export function apply(ctx, config) {
     if (sharePatch) {
       const remoteShareId = typeof sharePatch.remoteShareId === 'string' ? sharePatch.remoteShareId.trim() : ''
       if (remoteShareId === '') return { ok: false, error: 'savePeerMapping: remoteShareId is required' }
+      if (!isSafeId(remoteShareId)) return { ok: false, error: 'savePeerMapping: invalid remoteShareId' }
       const status = sharePatch.status === 'ignored' ? 'ignored' : sharePatch.status === 'linked' || sharePatch.localShareId || sharePatch.rootPath || sharePatch.localWorkspaceId || sharePatch.localGroupId ? 'linked' : 'pending'
       if (status === 'linked' && sharePatch.localGroupId && !resolveLocalGroupId(sharePatch.localGroupId)) return { ok: false, error: `savePeerMapping: no local group '${sharePatch.localGroupId}'` }
       let localShare = sharePatch.localShareId ? store.readShares().shares.find((entry) => entry.shareId === sharePatch.localShareId) : null
@@ -1744,6 +1754,7 @@ export function apply(ctx, config) {
       const id = typeof shareId === 'string' ? shareId.trim() : ''
       const target = typeof rootPath === 'string' ? rootPath.trim() : ''
       if (id === '' || target === '') return { ok: false, error: 'mapShare: shareId and rootPath are required' }
+      if (!isSafeId(id)) return { ok: false, error: 'mapShare: invalid shareId' }
       const saved = saveShare({ shareId: id, rootPath: target, title, mode })
       if (!saved.ok) return saved
       const doc = normalizeMappingsDoc(store.readMappings())

@@ -55,7 +55,7 @@ const GROUP_INPUT = {
       s2: { id: 's2', title: '', displayTitle: 'Alpha 目录名', updatedAt: 30, running: false, retainedBy: {} },
       's-archived': { id: 's-archived', title: '归档会话', updatedAt: 5, running: false, retainedBy: {} },
       s3: { id: 's3', title: '子组里的会话', updatedAt: 20, running: false, retainedBy: {} },
-      s4: { id: 's4', displayTitle: 'basename-should-not-show', updatedAt: 15, running: false, retainedBy: {} },
+      s4: { id: 's4', displayTitle: 'Loose 目录名', updatedAt: 15, running: false, retainedBy: {} },
       s5: { id: 's5', title: '散落会话', updatedAt: 40, running: false, retainedBy: {} },
       's-blank': { id: 's-blank', blank: true, updatedAt: 50, running: false, retainedBy: { mainView: 1 } },
       's-subagent': { id: 's-subagent', title: '子代理', origin: 'subagent', updatedAt: 60, running: true, retainedBy: {} },
@@ -84,10 +84,10 @@ test('sidebar model nests workspaces and real sessions under plugin groups only'
   assert.equal(model.groups[1].collapsed, true)
 
   const [s2, s1] = learn.children[0].sessions
-  assert.equal(s2.label, 's2', 'missing title falls back to the full session id, never displayTitle basename')
-  assert.equal(s2.tooltip, 's2')
+  assert.equal(s2.label, 'Alpha 目录名', 'missing title falls back to displayTitle (directory basename)')
+  assert.equal(s2.tooltip, 'Alpha 目录名 · s2', 'tooltip keeps the full session id recoverable')
   assert.equal(s1.label, '实际标题')
-  assert.equal(s1.tooltip, '实际标题', 'hover tooltip shows the full title, not the session id')
+  assert.equal(s1.tooltip, '实际标题 · s1', 'hover tooltip appends the full session id')
   assert.equal(s1.running, true)
   assert.equal(s1.label.includes('运行'), false, 'running state is not appended to the title')
 
@@ -96,10 +96,10 @@ test('sidebar model nests workspaces and real sessions under plugin groups only'
   assert.equal(sub.sessions[0].label, '子组里的会话')
 
   same(model.ungrouped.map((workspace) => workspace.id), ['w3'])
-  assert.equal(model.ungrouped[0].sessions[0].label, 's4')
+  assert.equal(model.ungrouped[0].sessions[0].label, 'Loose 目录名')
   same(model.unassigned.map((row) => row.label), ['新会话', '散落会话'], 'selected blank leads unpinned unassigned rows by recency')
   assert.equal(model.unassigned.some((row) => row.id === 's-subagent' || row.id === 's-side'), false, 'subagent and side sessions are hidden')
-  assert.equal(JSON.stringify(model).includes('Alpha 目录名'), false, 'the native directory fallback is not used as a title')
+  assert.equal(JSON.stringify(model).includes('Alpha 目录名'), true, 'the native displayTitle fallback feeds the label when no title exists')
 })
 
 test('sidebar model applies archived visibility, local filters and the share/workspace mapping', () => {
@@ -110,7 +110,7 @@ test('sidebar model applies archived visibility, local filters and the share/wor
   const hidden = rows.find((row) => row.id === 's-archived')
   assert.equal(hidden.label, '归档会话')
   assert.equal(hidden.archived, true)
-  assert.equal(hidden.tooltip, '归档会话')
+  assert.equal(hidden.tooltip, '归档会话 · s-archived')
 
   const model = buildWorkspaceSidebarModel(GROUP_INPUT)
   const byTitle = filterWorkspaceSidebarModel(model, '实际')
@@ -129,10 +129,14 @@ test('sidebar model applies archived visibility, local filters and the share/wor
 
 test('title helper and sync notices match the sidebar contract', () => {
   const { module } = loadClient()
-  const { sessionTitleOf, syncOutcomeNotice, workspaceGroupTarget } = module.__test
+  const { sessionTitleOf, sessionTooltipOf, syncOutcomeNotice, workspaceGroupTarget } = module.__test
   assert.equal(sessionTitleOf({ title: '  Real  ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Real')
-  assert.equal(sessionTitleOf({ title: '   ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'session-x')
+  assert.equal(sessionTitleOf({ title: '   ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Folder')
   assert.equal(sessionTitleOf({ blank: true, displayTitle: 'Folder' }, 'session-y', '新会话'), '新会话')
+  assert.equal(sessionTitleOf({ title: '', displayTitle: 'session-z' }, 'session-z', '新会话'), 'sidebar.untitled', 'displayTitle identical to the session id falls through to the untitled placeholder')
+  assert.equal(sessionTitleOf({ title: '  ', displayTitle: ' ' }, 'session-z', '新会话'), 'sidebar.untitled', 'no title and no displayTitle falls back to the untitled placeholder')
+  assert.equal(sessionTooltipOf({ title: '', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Folder · session-x', 'tooltip always carries the full session id')
+  assert.equal(sessionTooltipOf({ blank: true }, 'session-y', '新会话'), '新会话 · session-y')
   same(syncOutcomeNotice({ ran: true }, null), { tone: 'ok', text: 'sidebar.synced' })
   same(syncOutcomeNotice({ ran: false, reason: 'busy' }, null), { tone: 'info', text: 'sidebar.syncBusy' })
   same(syncOutcomeNotice({ ran: false, reason: 'disabled' }, { syncEnabled: false }), { tone: 'info', text: 'sidebar.syncPaused' })
@@ -357,6 +361,58 @@ test('age-based recencyTier uses 10 bands with the far band as pale ice for miss
   assert.equal(recencyTier(0, now, { tiers: 10 }), 9)
 })
 
+test('recencyTier spreads ages across all 16 bands with exact boundaries and monotonic clamping', () => {
+  const { module } = loadClient()
+  const { recencyTier } = module.__test
+  const now = Date.UTC(2026, 11, 22, 12, 0, 0)
+  const week = 7 * 24 * 60 * 60 * 1000
+  const step = week / 16
+
+  for (let tier = 0; tier < 16; tier += 1) {
+    assert.equal(recencyTier(now - tier * step, now, { tiers: 16 }), tier, `tier ${tier} starts at its boundary`)
+    assert.equal(recencyTier(now - ((tier + 1) * step - 1), now, { tiers: 16 }), tier, `tier ${tier} holds until the next boundary`)
+  }
+
+  let previous = -1
+  for (let halfSteps = 0; halfSteps <= 34; halfSteps += 1) {
+    const tier = recencyTier(now - (halfSteps * step) / 2, now, { tiers: 16 })
+    assert.ok(tier >= previous, 'older timestamps never move to a more recent band')
+    assert.ok(tier >= 0 && tier <= 15, '16-band tiers stay in range')
+    previous = tier
+  }
+  assert.equal(previous, 15, 'ages beyond seven days clamp to the farthest band')
+  assert.equal(recencyTier(now + 60_000, now, { tiers: 16 }), 0, 'future timestamps clamp to the most recent band')
+  assert.equal(recencyTier(0, now, { tiers: 16 }), 15, 'missing activity takes the farthest band')
+  assert.equal(recencyTier(now - 10 * 60 * 1000, now), 0, 'the existing 10-band default is unchanged')
+})
+
+test('rankRecencyTiers spans all 16 tiers with deterministic ordering and missing-activity handling', () => {
+  const { module } = loadClient()
+  const { rankRecencyTiers } = module.__test
+  const entries = Array.from({ length: 16 }, (_, index) => ({ key: `row-${index}`, latest: 1600 - index * 100 }))
+  const ranks = rankRecencyTiers(entries, { tiers: 16 })
+  assert.equal(ranks.size, 16)
+  for (let index = 0; index < 16; index += 1) {
+    assert.equal(ranks.get(`row-${index}`), index, `row ${index} lands in its 16-band rank`)
+  }
+
+  const withMissing = rankRecencyTiers([
+    { key: 'fresh', latest: 200 },
+    { key: 'missing', latest: 0 },
+    { key: 'mid', latest: 100 },
+  ], { tiers: 16 })
+  assert.equal(withMissing.get('fresh'), 0)
+  assert.equal(withMissing.get('mid'), 8)
+  assert.equal(withMissing.get('missing'), 15, 'missing activity stays in tier 15 regardless of visible row count')
+  assert.equal(rankRecencyTiers([{ key: 'only', latest: 10 }], { tiers: 16 }).get('only'), 0)
+  assert.equal(rankRecencyTiers([{ key: 'only-missing', latest: 0 }], { tiers: 16 }).get('only-missing'), 15)
+  assert.equal(rankRecencyTiers([], { tiers: 16 }).size, 0)
+
+  const tied = rankRecencyTiers([{ key: 'b', latest: 50 }, { key: 'a', latest: 50 }], { tiers: 16 })
+  assert.equal(tied.get('a'), 0, 'equal timestamps fall back to key order')
+  assert.equal(tied.get('b'), 15)
+})
+
 test('shared relay tree store discards stale responses and keeps the last good snapshot on failure', async () => {
   const { module } = loadClient()
   const { createRelayTreeStore } = module.__test
@@ -478,4 +534,123 @@ test('a sidebar render failure reports back and removes only this plugin occupan
   const failed = fakeClientContext({ failSidebarRegistration: true })
   assert.doesNotThrow(() => broken.module.apply(failed.ctx))
   assert.equal(failed.sidebarRegistration(), undefined, 'a priority conflict leaves the native occupant in place')
+})
+
+test('popup placement measures menu height, flips above the trigger, clamps horizontally and caps tall menus', () => {
+  const { module } = loadClient()
+  const { placePopupMenu } = module.__test
+
+  const below = placePopupMenu({ anchor: { left: 100, right: 132, top: 100, bottom: 132 }, width: 224, height: 180, vw: 800, vh: 600 })
+  same(below, { left: 100, top: 136, width: 224, maxHeight: 456, placement: 'below' })
+
+  const middle = { left: 100, right: 132, top: 300, bottom: 332 }
+  const boundary = placePopupMenu({ anchor: middle, width: 224, height: 256, vw: 800, vh: 600 })
+  same(boundary, { left: 100, top: 336, width: 224, maxHeight: 256, placement: 'below' }, 'exact fit below stays below')
+  const flip = placePopupMenu({ anchor: middle, width: 224, height: 257, vw: 800, vh: 600 })
+  same(flip, { left: 100, top: 39, width: 224, maxHeight: 288, placement: 'above' })
+
+  const bottom = { left: 100, right: 132, top: 540, bottom: 572 }
+  const above = placePopupMenu({ anchor: bottom, width: 224, height: 180, vw: 800, vh: 600 })
+  same(above, { left: 100, top: 356, width: 224, maxHeight: 528, placement: 'above' })
+
+  const tall = placePopupMenu({ anchor: bottom, width: 224, height: 600, vw: 800, vh: 600 })
+  same(tall, { left: 100, top: 8, width: 224, maxHeight: 528, placement: 'above' }, 'oversized menu clamps to viewport and scrolls internally')
+
+  const lower = placePopupMenu({ anchor: { left: 100, right: 132, top: 150, bottom: 182 }, width: 224, height: 500, vw: 800, vh: 600 })
+  same(lower, { left: 100, top: 186, width: 224, maxHeight: 406, placement: 'below' }, 'stays below when below has more room')
+
+  const rightEdge = placePopupMenu({ anchor: { left: 750, right: 782, top: 100, bottom: 132 }, width: 224, height: 100, vw: 800, vh: 600 })
+  assert.equal(rightEdge.left, 568)
+  const leftEdge = placePopupMenu({ anchor: { left: -10, right: 22, top: 100, bottom: 132 }, width: 224, height: 100, vw: 800, vh: 600 })
+  assert.equal(leftEdge.left, 8)
+  const narrow = placePopupMenu({ anchor: { left: 100, right: 130, top: 280, bottom: 290 }, width: 324, height: 300, vw: 200, vh: 300 })
+  same(narrow, { left: 8, top: 8, width: 184, maxHeight: 268, placement: 'above' })
+  const legacyAnchor = placePopupMenu({ anchor: { left: 20, right: 52, bottom: 132 }, width: 224, height: 100, vw: 800, vh: 600 })
+  assert.equal(legacyAnchor.top, 136, 'anchors without top still place below')
+})
+
+test('popup anchors carry live trigger tops while dead side-preview code is gone', () => {
+  assert.equal((CLIENT.match(/anchor: \{ left: rect\.left, right: rect\.right, top: rect\.top, bottom: rect\.bottom \}/g) || []).length, 5)
+  assert.equal((CLIENT.match(/trigger: triggerRefs\.current\.get\(menu\.triggerKey\)/g) || []).length, 6)
+  assert.match(CLIENT, /data-kwr-popup-placement/)
+  assert.doesNotMatch(CLIENT, /previewTimerRef|previewGroups|scheduleGroupPreview|kwr-[^`\n]*-pane\{/)
+  assert.doesNotMatch(CLIENT, /'group\.(previewTitle|previewHint|previewCount|createChildAndAssign)'/)
+})
+
+test('workspace menu keeps native-equivalent actions, right-click binding and the toolbar native fallback', () => {
+  assert.match(CLIENT, /key: 'reveal-workspace'[^\n]*t\('sidebar\.revealWorkspace'\)/)
+  assert.match(CLIENT, /key: 'archive-all-sessions'[^\n]*t\('sidebar\.archiveAllSessions'\)/)
+  assert.match(CLIENT, /const openWorkspaceFolder = [\s\S]*?desktopFilesService\.open\(\{ path \}\)/)
+  assert.match(CLIENT, /uiWorkspaceService\.archiveAllSessions\(workspace\.workspaceId\)/)
+  assert.match(CLIENT, /onContextMenu: \(event\) => openWorkspaceMenu\(node\.id, event\)/)
+  assert.match(CLIENT, /key: 'native-sidebar'[^\n]*t\('sidebar\.useNative'\)/)
+  assert.match(CLIENT, /const renderMoreMenu = \(\) => [\s\S]*?t\('sidebar\.useNative'\)/)
+  assert.doesNotMatch(CLIENT, /contextMenus/)
+})
+
+test('grip leads workspace and group rows while session rows keep only the overflow button', () => {
+  const slice = (from, to) => CLIENT.slice(CLIENT.indexOf(from), CLIENT.indexOf(to))
+  const sessionBlock = slice('const renderSession = (row, depth) => {', 'const dropAttribute = (kind, id) => {')
+  const workspaceBlock = slice('const renderWorkspace = (node, depth) => {', 'const renderGroup = (group, depth) => {')
+  const groupBlock = slice('const renderGroup = (group, depth) => {', 'const renderBucket = (key, title, count, children, depth) => {')
+
+  for (const [name, block] of [['workspace', workspaceBlock], ['group', groupBlock]]) {
+    const gripAt = block.indexOf("key: 'grip'")
+    const mainAt = block.indexOf("key: 'main'")
+    assert.ok(gripAt !== -1 && mainAt !== -1, `${name} row keeps both grip and main`)
+    assert.ok(gripAt < mainAt, `${name} row renders the grip before the main button`)
+    assert.equal((block.match(/key: 'grip'/g) || []).length, 1, `${name} row has exactly one grip`)
+  }
+
+  assert.ok(sessionBlock.includes("key: 'more'"), 'session row keeps the overflow menu button')
+  assert.ok(!sessionBlock.includes("key: 'archive'"), 'session row no longer renders a quick archive button')
+  assert.ok(!sessionBlock.includes("key: 'pin'"), 'session row no longer renders a quick pin button')
+  assert.doesNotMatch(CLIENT, /pinBusy|archiveBusy/, 'dead busy flags of the removed quick buttons are gone')
+  assert.match(CLIENT, /-row>\.kwr-[^`\n]+-grip\{width:18px\}/, 'row-leading grip is narrowed')
+})
+
+test('running rows surge left to right and the breathing halo code is gone', () => {
+  assert.match(CLIENT, /@keyframes kwr-halo-surge\{0%\{background-position:200% 0\}100%\{background-position:-100% 0\}\}/)
+  assert.match(CLIENT, /data-activity="running"\]::after\{background:linear-gradient\(90deg/)
+  assert.match(CLIENT, /@keyframes kwr-halo-sweep\{0%\{background-position:200% 0\}100%\{background-position:-100% 0\}\}/)
+  assert.match(CLIENT, /data-activity="completed"\]::after\{[^`\n]*animation:kwr-halo-sweep \.6s ease-in-out 5 forwards\}/, 'completed sweep keeps its transparent end frame instead of snapping back to the half-visible start position')
+  assert.match(CLIENT, /prefers-reduced-motion:reduce\)\{\.kwr-[^`\n]+-row\[data-activity\]::after\{animation:none;background:none\}/)
+  assert.doesNotMatch(CLIENT, /kwr-row-breathe|kwr-row-complete|kwr-halo-breathe|kwr-halo-complete/)
+})
+
+test('goalProgressOf reads the goal projection defensively and clamps the ratio', () => {
+  const { module } = loadClient()
+  const { goalProgressOf } = module.__test
+  const goal = (roundsStarted, maxGoalRounds) => ({ projectionValues: { goal: { goal: { phase: 'running', maxGoalRounds }, roundsStarted, updatedAt: 1 } } })
+
+  assert.equal(goalProgressOf(goal(3, 12)), 0.25, 'roundsStarted / maxGoalRounds drives the ratio')
+  assert.equal(goalProgressOf(goal(30, 12)), 1, 'overrunning rounds clamp to 1')
+  assert.equal(goalProgressOf(goal(-2, 12)), 0, 'negative rounds clamp to 0')
+  assert.equal(goalProgressOf(goal(0, 0)), null, 'maxGoalRounds=0 disables the bar')
+  assert.equal(goalProgressOf({}), null, 'missing projectionValues disables the bar')
+  assert.equal(goalProgressOf(null), null)
+  assert.equal(goalProgressOf({ projectionValues: { goal: { roundsStarted: 2 } } }), null, 'a goal projection without limits disables the bar')
+  assert.equal(goalProgressOf(goal(null, 12)), null, 'a null roundsStarted is unknown progress, not zero')
+  assert.equal(goalProgressOf(goal('', 12)), null, 'an empty roundsStarted is unknown progress, not zero')
+
+  assert.match(CLIENT, /-progress\{position:absolute;left:3px;right:3px;bottom:1px;height:2px/)
+  assert.match(CLIENT, /sessionActivity\.activity === 'running' && goalProgress != null/)
+})
+
+test('right-click workspace menu anchors at the pointer without the overflow trigger override', () => {
+  assert.match(CLIENT, /if \(event\.type === 'contextmenu'\) \{/)
+  assert.match(CLIENT, /kind: 'workspace', wsId: workspaceId, mode: 'main', triggerKey: null, anchor \{?\}?/)
+})
+
+test('sidebar hierarchy wires distinct row shapes and typography for group, workspace, session and bucket rows', () => {
+  assert.match(CLIENT, /className: 'kwr-[^']+-row kwr-[^']+-group-row'/)
+  assert.match(CLIENT, /className: 'kwr-[^']+-row kwr-[^']+-workspace-row'/)
+  assert.match(CLIENT, /className: 'kwr-[^']+-row kwr-[^']+-session-row'/)
+  assert.match(CLIENT, /className: 'kwr-[^']+-row kwr-[^']+-bucket-row'/)
+  assert.match(CLIENT, /-group-row [^\n]*-group-title\{font-weight:600\}/)
+  assert.match(CLIENT, /-workspace-row [^\n]*-workspace-title\{font-weight:400\}/)
+  assert.match(CLIENT, /-session-row\{[^\n]*font-weight:300/)
+  assert.match(CLIENT, /key: 'branch'[^\n]*h\(SvgIcon, \{ name: 'branch', size: 12 \}\)/)
+  assert.match(CLIENT, /-bucket-mark\{[^\n]*height:2px/)
+  assert.doesNotMatch(CLIENT, /-session\{display:flex/)
 })

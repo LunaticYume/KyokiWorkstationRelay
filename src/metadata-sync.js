@@ -1,3 +1,5 @@
+import { isSafeId } from './ids.js'
+
 /**
  * Workspace and partition metadata, shared between devices.
  *
@@ -122,7 +124,7 @@ export function mergeShares(localShares, remote, { fromPeerId = null } = {}) {
   let changed = false
 
   for (const remoteShare of remote?.shares ?? []) {
-    if (!remoteShare || typeof remoteShare.shareId !== 'string') continue
+    if (!remoteShare || typeof remoteShare.shareId !== 'string' || !isSafeId(remoteShare.shareId)) continue
     const index = byId.get(remoteShare.shareId)
     if (index === undefined) {
       pending.push({
@@ -167,11 +169,11 @@ export function reconcileMappings(existing, incoming, liveShareIds) {
   const live = new Set(liveShareIds ?? [])
   const byId = new Map()
   for (const entry of existing ?? []) {
-    if (!entry || live.has(entry.shareId)) continue
+    if (!entry || !isSafeId(entry.shareId) || live.has(entry.shareId)) continue
     byId.set(entry.shareId, entry)
   }
   for (const entry of incoming ?? []) {
-    if (!entry || live.has(entry.shareId)) continue
+    if (!entry || !isSafeId(entry.shareId) || live.has(entry.shareId)) continue
     byId.set(entry.shareId, entry)
   }
   return [...byId.values()].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))

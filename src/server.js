@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { judgeFingerprint } from './account.js'
 import { hashText } from './hash.js'
 import { readIndex } from './index-store.js'
+import { isSafeId, safeChildPath } from './ids.js'
 import { publishedMeta } from './metadata-sync.js'
 import { isV2, migrateDoc, publishDoc } from './groups.js'
 import { readStreamToPart, resolveInside } from './transfer.js'
@@ -107,7 +108,7 @@ async function* limitedBody(request, limit = MAX_BODY_BYTES) {
   }
 }
 
-export function createPeerServer({ store, engine, config, logger = console, onBackgroundImport = null, getWorkspaceOffers = null }) {
+export function createPeerServer({ store, engine, config, logger = console, onBackgroundImport = null, getWorkspaceOffers = null, appVersion = null }) {
   const attempts = new Map()
   let server = null
 
@@ -144,7 +145,8 @@ export function createPeerServer({ store, engine, config, logger = console, onBa
   }
 
   async function manifestFor(share) {
-    const dir = path.join(store.root, 'shares', share.shareId)
+    const dir = safeChildPath(store.root, 'shares', share.shareId)
+    if (!dir) throw new Error(`relay peer: invalid shareId '${String(share.shareId)}'`)
     // A peer asks right after something may have changed here, so the index is
     // refreshed on demand instead of trusting whatever the last cycle saw.
     if (typeof engine.ensureScanned === 'function') await engine.ensureScanned(share, 2000)
@@ -166,7 +168,7 @@ export function createPeerServer({ store, engine, config, logger = console, onBa
       return json(response, 200, {
         product: '@local/kyoki-workstation-relay',
         deviceId: engine.deviceId,
-        version: '0.4.0',
+        version: appVersion ?? undefined,
         pairing: true,
       })
     }
@@ -196,7 +198,11 @@ export function createPeerServer({ store, engine, config, logger = console, onBa
       // later read of the profile cannot recover it.
       const token = crypto.randomBytes(32).toString('base64url')
       const peers = store.readPeers()
-      const peerId = typeof payload?.peerId === 'string' && payload.peerId !== '' ? payload.peerId : crypto.randomUUID()
+      const requestedPeerId = typeof payload?.peerId === 'string' ? payload.peerId.trim() : ''
+      if (requestedPeerId !== '' && !isSafeId(requestedPeerId)) {
+        return json(response, 400, { ok: false, error: 'pairing refused: invalid peerId' })
+      }
+      const peerId = requestedPeerId !== '' ? requestedPeerId : crypto.randomUUID()
       peers.peers = (peers.peers ?? []).filter((peer) => peer.peerId !== peerId)
       peers.peers.push({
         peerId,
