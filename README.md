@@ -4,7 +4,7 @@
 
 ![两台设备通过 KyokiSynchronizationRatio连接，侧栏按分组与最近活动着色](docs/preview.svg)
 
-当前版本：**0.9.9** · [更新日志](CHANGELOG.md) · [MIT License](LICENSE)
+当前版本：**0.9.10** · [更新日志](CHANGELOG.md) · [MIT License](LICENSE)
 
 > **声明：本项目全部由 DeepSeek 4.1 Flash 生成，主要用途为自用。**
 > 名称取自《EVA》的同步率（同调率）概念。
@@ -21,9 +21,21 @@
 
 ## 安装与启用
 
-1. 在 DSH 的插件管理页面选择 **添加插件**，安装构建产物 `dist/local-kyoki-workstation-relay-0.9.9.tgz`；或在本地开发目录使用插件管理器的本地目录入口。
+1. 在 DSH 的插件管理页面选择 **添加插件**，安装构建产物 `dist/local-kyoki-workstation-relay-0.9.10.tgz`；或在本地开发目录使用插件管理器的本地目录入口。
 2. 启用插件后，在管理面板打开 **KyokiSynchronizationRatio**。左侧栏右侧的 `KyokiSynchronizationRatio` 入口可切换到分组侧栏；关闭插件或从菜单恢复原生侧栏会停止接管。
 3. 从源码安装依赖：`pnpm install --frozen-lockfile`。要求 Node ≥ 22.19.0、DSH `^0.3.0-rc.1`；本机以 DSH `0.3.0-rc.5` 验收。
+
+### 从 GitHub 仓库安装与升级
+
+当前 DSH 0.3.0-rc.5 的 `dsh-plugin-manager` 在**已有旧版**时，从同一个 GitHub HTTPS 仓库地址再次安装会报「无法从依赖变更中确定安装了哪一个包」：`pnpm` 已把版本从旧版换成新版，但 `package.json` 中的依赖文本仍是 `github:LunaticYume/KyokiWorkstationRelay`，DSH 因未检测到依赖文本变化而回滚安装清单。问题位于 DSH 的安装识别逻辑，无法通过本仓库的 `package.json` 字段修复。
+
+已有旧版时，请任选以下方式安装或升级：
+
+1. **推荐：使用 Release 安装包。** 从 [Releases](https://github.com/LunaticYume/KyokiWorkstationRelay/releases/latest) 下载 `local-kyoki-workstation-relay-0.9.10.tgz`，在 DSH 的 **插件 → 添加插件** 中选择该文件。
+2. **使用 GitHub 简写：** 在 Git 仓库入口填写 `github:LunaticYume/KyokiWorkstationRelay`。该写法与 `package.json` 中保存的依赖值一致，现有 DSH 可以正确识别安装结果。
+3. **先移除旧版：** 在 DSH 插件管理中移除旧版后，再使用 `https://github.com/LunaticYume/KyokiWorkstationRelay` 地址安装。
+
+首次安装且尚无旧版时，直接填写 HTTPS 仓库地址可以正常完成；升级时请优先使用第 1 或第 2 种方式。
 
 ## 快速使用
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10
+
+- 文档 · GitHub 仓库直装与升级：说明 DSH 0.3.0-rc.5 在已有旧版时重复使用同一 HTTPS 仓库地址，`pnpm` 虽已更新版本，但依赖文本仍保持 `github:LunaticYume/KyokiWorkstationRelay`，导致 DSH 报「无法从依赖变更中确定安装了哪一个包」；补充 Release 安装包、GitHub 简写与先移除旧版后重装三种方式。问题位于 DSH 的安装识别逻辑，插件仓库字段无法绕过。
+- 发布：版本统一为 0.9.10（package.json、index.js、README 与测试断言），重建 `local-kyoki-workstation-relay-0.9.10.tgz`；运行时代码与 0.9.9 相同，仅文档与版本元数据变化。
+
 ## 0.9.9
 
 - Fixed · 回归① 会话命名：`sessionTitleOf` 回退链改为 `title →（blank ? blankLabel : shortIdOf(sessionId)）`，完全移除 `displayTitle` 回退（v0.9.6/v0.9.7 引入后导致同工作区无标题会话全部同名为目录名）；新增 `shortIdOf`（去 `session-` 前缀取 UUID 首段 8 位），新建会话恢复「新会话」占位，首轮对话后由 Host 自动命名接管，tooltip 仍含完整 session id。

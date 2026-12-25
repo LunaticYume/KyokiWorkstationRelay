@@ -44,7 +44,7 @@ test('checkVersions refuses a missing host declaration', (t) => {
 })
 
 test('expectedTarballName follows pnpm naming for scoped and unscoped packages', () => {
-  assert.equal(expectedTarballName('@local/kyoki-workstation-relay', '0.9.9'), 'local-kyoki-workstation-relay-0.9.9.tgz')
+  assert.equal(expectedTarballName('@local/kyoki-workstation-relay', '0.9.10'), 'local-kyoki-workstation-relay-0.9.10.tgz')
   assert.equal(expectedTarballName('plain-pkg', '1.2.3'), 'plain-pkg-1.2.3.tgz')
 })
 
@@ -52,7 +52,7 @@ test('resolvePackedTarball takes the last output line and checks name and existe
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kwr-pack-out-'))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   const name = '@local/kyoki-workstation-relay'
-  const version = '0.9.9'
+  const version = '0.9.10'
   const expected = expectedTarballName(name, version)
   const good = path.join(dir, expected)
   fs.writeFileSync(good, 'tarball')
