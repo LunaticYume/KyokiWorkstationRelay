@@ -52,10 +52,10 @@ const GROUP_INPUT = {
     ids: ['s1', 's2', 's3', 's4', 's5', 's-blank', 's-subagent', 's-side'],
     byId: {
       s1: { id: 's1', title: '  实际标题  ', displayTitle: '实际标题', updatedAt: 10, running: true, retainedBy: {} },
-      s2: { id: 's2', title: '', displayTitle: 'Alpha 目录名', updatedAt: 30, running: false, retainedBy: {} },
+      s2: { id: 's2', title: '', updatedAt: 30, running: false, retainedBy: {} },
       's-archived': { id: 's-archived', title: '归档会话', updatedAt: 5, running: false, retainedBy: {} },
       s3: { id: 's3', title: '子组里的会话', updatedAt: 20, running: false, retainedBy: {} },
-      s4: { id: 's4', displayTitle: 'Loose 目录名', updatedAt: 15, running: false, retainedBy: {} },
+      s4: { id: 's4', updatedAt: 15, running: false, retainedBy: {} },
       s5: { id: 's5', title: '散落会话', updatedAt: 40, running: false, retainedBy: {} },
       's-blank': { id: 's-blank', blank: true, updatedAt: 50, running: false, retainedBy: { mainView: 1 } },
       's-subagent': { id: 's-subagent', title: '子代理', origin: 'subagent', updatedAt: 60, running: true, retainedBy: {} },
@@ -84,8 +84,8 @@ test('sidebar model nests workspaces and real sessions under plugin groups only'
   assert.equal(model.groups[1].collapsed, true)
 
   const [s2, s1] = learn.children[0].sessions
-  assert.equal(s2.label, 'Alpha 目录名', 'missing title falls back to displayTitle (directory basename)')
-  assert.equal(s2.tooltip, 'Alpha 目录名 · s2', 'tooltip keeps the full session id recoverable')
+  assert.equal(s2.label, 's2', 'missing title falls back to the short session id')
+  assert.equal(s2.tooltip, 's2 · s2', 'tooltip keeps the full session id recoverable')
   assert.equal(s1.label, '实际标题')
   assert.equal(s1.tooltip, '实际标题 · s1', 'hover tooltip appends the full session id')
   assert.equal(s1.running, true)
@@ -96,10 +96,10 @@ test('sidebar model nests workspaces and real sessions under plugin groups only'
   assert.equal(sub.sessions[0].label, '子组里的会话')
 
   same(model.ungrouped.map((workspace) => workspace.id), ['w3'])
-  assert.equal(model.ungrouped[0].sessions[0].label, 'Loose 目录名')
+  assert.equal(model.ungrouped[0].sessions[0].label, 's4')
   same(model.unassigned.map((row) => row.label), ['新会话', '散落会话'], 'selected blank leads unpinned unassigned rows by recency')
   assert.equal(model.unassigned.some((row) => row.id === 's-subagent' || row.id === 's-side'), false, 'subagent and side sessions are hidden')
-  assert.equal(JSON.stringify(model).includes('Alpha 目录名'), true, 'the native displayTitle fallback feeds the label when no title exists')
+  assert.equal(model.ungrouped[0].sessions[0].tooltip, 's4 · s4', 'short-id label keeps the full id in the tooltip')
 })
 
 test('sidebar model applies archived visibility, local filters and the share/workspace mapping', () => {
@@ -129,16 +129,19 @@ test('sidebar model applies archived visibility, local filters and the share/wor
 
 test('title helper and sync notices match the sidebar contract', () => {
   const { module } = loadClient()
-  const { sessionTitleOf, sessionTooltipOf, isWorkspaceArchiveActiveError, syncOutcomeNotice, workspaceGroupTarget } = module.__test
+  const { sessionTitleOf, sessionTooltipOf, shortIdOf, isWorkspaceArchiveActiveError, syncOutcomeNotice, workspaceGroupTarget } = module.__test
   assert.equal(sessionTitleOf({ title: '  Real  ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Real')
-  assert.equal(sessionTitleOf({ title: '   ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Folder')
+  assert.equal(sessionTitleOf({ title: '   ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'x', 'no title falls back to the short id; displayTitle is ignored')
   assert.equal(sessionTitleOf({ blank: true, title: '重命名后的空会话', displayTitle: 'Folder' }, 'session-y', '新会话'), '重命名后的空会话', 'a renamed blank session shows its title')
-  assert.equal(sessionTitleOf({ blank: true, displayTitle: 'Folder' }, 'session-y', '新会话'), 'Folder', 'displayTitle precedes the blank fallback')
+  assert.equal(sessionTitleOf({ blank: true, displayTitle: 'Folder' }, 'session-y', '新会话'), '新会话', 'an unnamed blank session keeps the blank label; displayTitle is ignored')
   assert.equal(sessionTitleOf({ blank: true }, 'session-y', '新会话'), '新会话', 'an unnamed blank session keeps the blank label')
   assert.equal(sessionTitleOf({ blank: true, title: '', displayTitle: 'session-y' }, 'session-y', '新会话'), '新会话', 'displayTitle equal to the session id does not shadow the blank label')
-  assert.equal(sessionTitleOf({ title: '', displayTitle: 'session-z' }, 'session-z', '新会话'), 'sidebar.untitled', 'displayTitle identical to the session id falls through to the untitled placeholder')
-  assert.equal(sessionTitleOf({ title: '  ', displayTitle: ' ' }, 'session-z', '新会话'), 'sidebar.untitled', 'no title and no displayTitle falls back to the untitled placeholder')
-  assert.equal(sessionTooltipOf({ title: '', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Folder · session-x', 'tooltip always carries the full session id')
+  assert.equal(sessionTitleOf({ title: '', displayTitle: 'session-z' }, 'session-z', '新会话'), 'z', 'a titleless non-blank session shows the short id')
+  assert.equal(sessionTitleOf({}, 'session-7e7709df-6e95-46d6-808b-8bb15801564e', '新会话'), '7e7709df', 'a real session id renders as its first UUID segment')
+  assert.equal(shortIdOf('session-7e7709df-6e95-46d6-808b-8bb15801564e'), '7e7709df')
+  assert.equal(shortIdOf('s4'), 's4', 'an id without the session- prefix keeps its head segment')
+  assert.equal(shortIdOf(''), '', 'an empty id stays empty')
+  assert.equal(sessionTooltipOf({ title: '', displayTitle: 'Folder' }, 'session-x', '新会话'), 'x · session-x', 'tooltip always carries the full session id')
   assert.equal(sessionTooltipOf({ blank: true }, 'session-y', '新会话'), '新会话 · session-y')
   assert.equal(sessionTooltipOf({ blank: true, title: '重命名后的空会话' }, 'session-y', '新会话'), '重命名后的空会话 · session-y')
   assert.equal(isWorkspaceArchiveActiveError({ name: 'WorkspaceArchiveError' }), true)

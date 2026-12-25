@@ -1133,13 +1133,18 @@ window.__ModuleLoader__.load({
       return Number.isFinite(parsed) ? Math.max(0, parsed) : 0
     }
 
+    function shortIdOf(sessionId) {
+      const raw = String(sessionId || '')
+      const withoutPrefix = raw.startsWith('session-') ? raw.slice('session-'.length) : raw
+      const head = withoutPrefix.split('-')[0] || withoutPrefix
+      return head.slice(0, 8)
+    }
+
     function sessionTitleOf(summary, sessionId, blankLabel) {
       const title = cleanTitle(summary && summary.title)
       if (title) return title
-      const displayTitle = cleanTitle(summary && summary.displayTitle)
-      if (displayTitle && displayTitle !== String(sessionId)) return displayTitle
       if (summary && summary.blank) return blankLabel || t('sidebar.newSession')
-      return t('sidebar.untitled')
+      return shortIdOf(sessionId)
     }
 
     function sessionTooltipOf(summary, sessionId, blankLabel) {
@@ -5690,6 +5695,7 @@ window.__ModuleLoader__.load({
         createRelayTreeStore,
         sessionTitleOf,
         sessionTooltipOf,
+        shortIdOf,
         goalProgressOf,
         isWorkspaceArchiveActiveError,
         syncOutcomeNotice,
