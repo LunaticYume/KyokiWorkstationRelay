@@ -739,6 +739,14 @@ test('running rows surge left to right and the breathing halo code is gone', () 
   assert.match(CLIENT, /@keyframes kwr-halo-sweep\{0%\{background-position:200% 0\}100%\{background-position:-100% 0\}\}/)
   assert.match(CLIENT, /data-activity="completed"\]::after\{[^`\n]*animation:kwr-halo-sweep \.6s ease-in-out 5 forwards\}/, 'completed sweep keeps its transparent end frame instead of snapping back to the half-visible start position')
   assert.match(CLIENT, /prefers-reduced-motion:reduce\)\{\.kwr-[^`\n]+-row\[data-activity\]::after\{animation:none;background:none\}/)
+  const reduceLine = CLIENT.split('\n').find((line) => line.includes('prefers-reduced-motion:reduce') && line.includes('data-activity'))
+  assert.ok(reduceLine, 'the reduce-motion activity rule exists')
+  const reducedRunning = reduceLine.match(/data-activity="running"\]::after\{([^}]*)\}/)[1]
+  assert.equal(reducedRunning.includes('0 0 0 3px'), false, 'reduced running row keeps no outline ring')
+  assert.equal(reducedRunning.includes('32px'), false, 'reduced running row keeps no halo glow')
+  const reducedCompleted = reduceLine.match(/data-activity="completed"\]::after\{([^}]*)\}/)[1]
+  assert.equal(reducedCompleted.includes('0 0 0 3px'), false, 'reduced completed row keeps no outline ring')
+  assert.equal(reducedCompleted.includes('36px'), false, 'reduced completed row keeps no halo glow')
   assert.doesNotMatch(CLIENT, /kwr-row-breathe|kwr-row-complete|kwr-halo-breathe|kwr-halo-complete/)
 })
 
