@@ -314,29 +314,7 @@ test('sidebar view ordering and archived filter are applied before manual or fla
   same(only.model.allSessions.map((row) => row.id), ['s2'], 'only archived sessions remain')
 })
 
-test('lastAccessAt writes session openings and FIFO-prunes to 200 entries', () => {
-  const store = new Map()
-  const localStorage = {
-    getItem: (key) => (store.has(key) ? store.get(key) : null),
-    setItem: (key, value) => { store.set(key, String(value)) },
-  }
-  const { module } = loadClient({ localStorage })
-  const { recordSessionAccess, readLastAccessAt, writeLastAccessAt } = module.__test
-  let access = {}
-  for (let index = 1; index <= 205; index += 1) access = recordSessionAccess(access, `s-${index}`, 1690000000000 + index)
-  assert.equal(Object.keys(access).length, 200)
-  assert.equal(access['s-1'], undefined, 'the oldest entries are evicted first')
-  assert.equal(access['s-5'], undefined)
-  assert.equal(access['s-6'], 1690000000006, 'the 200 most recent entries survive')
-  assert.equal(access['s-205'], 1690000000205)
-
-  const written = writeLastAccessAt(access)
-  assert.equal(store.size, 1, 'lastAccessAt lives in its own localStorage key')
-  same(readLastAccessAt(), written)
-  same(written, access)
-})
-
-test('updated sidebar order takes max(lastAccessAt, updatedAt) while manual keeps native order', () => {
+test('updated sidebar order follows updatedAt descending while manual keeps native order', () => {
   const { module } = loadClient()
   const { buildSidebarViewModel } = module.__test
   const input = {
@@ -351,13 +329,12 @@ test('updated sidebar order takes max(lastAccessAt, updatedAt) while manual keep
       's-bad': { id: 's-bad', title: 'Bad timestamp', updatedAt: 'not-a-timestamp', retainedBy: {} },
     } },
     archivedSessionIds: [], pinnedSessionIds: [], blankLabel: 'New',
-    lastAccessAt: { 's-opened': 500, 's-message': 100 },
   }
   const updated = buildSidebarViewModel({ ...input, sidebarView: { kyokiEnabled: true, orderBy: 'updated' } })
   same(
     updated.model.allSessions.map((row) => row.id),
-    ['s-iso', 's-opened', 's-message', 's-native-first', 's-bad'],
-    'lastAccessAt lifts the opened row; otherwise the larger updatedAt wins; ISO parses and bad values sort as zero',
+    ['s-iso', 's-message', 's-native-first', 's-opened', 's-bad'],
+    'updatedAt descending wins; ISO parses and bad values sort as zero',
   )
   assert.equal(updated.model.allSessions.find((row) => row.id === 's-iso').updatedAt, 600)
   assert.equal(updated.model.allSessions.find((row) => row.id === 's-bad').updatedAt, 0)
@@ -366,18 +343,8 @@ test('updated sidebar order takes max(lastAccessAt, updatedAt) while manual keep
   same(
     manual.model.allSessions.map((row) => row.id),
     ['s-native-first', 's-opened', 's-message', 's-iso', 's-bad'],
-    'lastAccessAt never reorders manual mode',
+    'manual mode keeps the native sessionIds order',
   )
-})
-
-test('openSession records lastAccessAt after the host open call succeeds', () => {
-  const openSession = CLIENT.slice(CLIENT.indexOf('const openSession = (row) => {'), CLIENT.indexOf('const startSession = (workspaceId) => {'))
-  const openAt = openSession.indexOf('uiWorkspaceService.openSession(row.id)')
-  const recordAt = openSession.indexOf('recordSessionAccess(')
-  assert.ok(openAt >= 0, 'openSession still calls the host open API')
-  assert.ok(recordAt > openAt, 'access time is recorded only after the open call')
-  assert.ok(openSession.includes('writeLastAccessAt(nextAccess)'), 'the access map is persisted locally')
-  assert.ok(openSession.includes('setLastAccessAt(nextAccess)'), 'the sidebar re-renders immediately with the new ordering')
 })
 
 test('drag drop resolver handles workspace grouping, group nesting, sibling order and invalid cycles', () => {
