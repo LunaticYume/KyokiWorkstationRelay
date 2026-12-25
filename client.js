@@ -261,6 +261,7 @@ window.__ModuleLoader__.load({
       'sidebar.archiveAllSessions': '归档所有会话',
       'sidebar.archiveAllDone': '已归档该工作区的所有会话',
       'sidebar.archiveAllUnavailable': '当前宿主不支持归档所有会话',
+      'sidebar.archiveAllActive': '有活跃会话未归档，请先结束或暂停正在运行的会话',
       'sidebar.registerShare': '登记为共享',
       'sidebar.shareRegistered': '已登记为共享',
       'sidebar.syncNow': '立即同步',
@@ -369,6 +370,8 @@ window.__ModuleLoader__.load({
       'drag.hintGroup': '长按拖动分组可换父级、移入其他分组或调整同级顺序',
       'drag.pickupWorkspace': '正在拖动工作区 {name}',
       'drag.pickupGroup': '正在拖动分组 {name}',
+      'drag.gripWorkspace': '按住拖动以移动工作区 {name}',
+      'drag.gripGroup': '按住拖动以移动分组 {name}',
       'drag.dropGroup': '归入分组：{name}',
       'drag.dropWorkspace': '归入 {name} 所在分组',
       'drag.dropUngroup': '移到未分组',
@@ -660,6 +663,7 @@ window.__ModuleLoader__.load({
       'sidebar.archiveAllSessions': 'Archive all sessions',
       'sidebar.archiveAllDone': 'All sessions in this workspace archived',
       'sidebar.archiveAllUnavailable': 'This host cannot archive all workspace sessions',
+      'sidebar.archiveAllActive': 'Active sessions were not archived; stop or pause running sessions first',
       'sidebar.registerShare': 'Register as share',
       'sidebar.shareRegistered': 'Registered as a share',
       'sidebar.syncNow': 'Sync now',
@@ -768,6 +772,8 @@ window.__ModuleLoader__.load({
       'drag.hintGroup': 'Long-press a group to reparent it, move it into another group, or reorder siblings',
       'drag.pickupWorkspace': 'Dragging workspace {name}',
       'drag.pickupGroup': 'Dragging group {name}',
+      'drag.gripWorkspace': 'Drag to move workspace {name}',
+      'drag.gripGroup': 'Drag to move group {name}',
       'drag.dropGroup': 'Move to group: {name}',
       'drag.dropWorkspace': 'Move to the group containing {name}',
       'drag.dropUngroup': 'Move out to Ungrouped',
@@ -1040,8 +1046,9 @@ window.__ModuleLoader__.load({
 .kwr-sb-ghost{position:fixed;z-index:10070;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--dsw-alias-bg-overlay,#2a2d33);color:var(--dsw-alias-label-primary,#e6e8ea);border:1px solid var(--dsw-alias-brand-primary,#3b6fe0);box-shadow:0 8px 22px rgba(0,0,0,.28);font-size:12px;font-weight:600;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kwr-sb-dragging{user-select:none!important;-webkit-user-select:none!important}
 .kwr-sb-dragging *{cursor:grabbing!important}
-.kwr-sb-grip{touch-action:none;cursor:grab}
+.kwr-sb-grip{touch-action:none;cursor:grab;position:relative;z-index:1}
 .kwr-sb-row>.kwr-sb-grip{width:18px}
+.kwr-sb-row>.kwr-sb-grip::before{content:"";position:absolute;inset:0 -3px}
 .kwr-sb-row[data-recency]{transition:background-color .16s ease,box-shadow .16s ease;--kwr-rec-edge:rgba(160,180,200,.1)}
 .kwr-sb-row[data-recency="0"]{--kwr-rec-edge:rgba(190,225,255,.95)}
 .kwr-sb-row[data-recency="1"]{--kwr-rec-edge:rgba(185,222,255,.93)}
@@ -1117,11 +1124,11 @@ window.__ModuleLoader__.load({
     }
 
     function sessionTitleOf(summary, sessionId, blankLabel) {
-      if (summary && summary.blank) return blankLabel || t('sidebar.newSession')
       const title = cleanTitle(summary && summary.title)
       if (title) return title
       const displayTitle = cleanTitle(summary && summary.displayTitle)
       if (displayTitle && displayTitle !== String(sessionId)) return displayTitle
+      if (summary && summary.blank) return blankLabel || t('sidebar.newSession')
       return t('sidebar.untitled')
     }
 
@@ -1138,6 +1145,10 @@ window.__ModuleLoader__.load({
       const started = Number(rawStarted)
       if (!Number.isFinite(started)) return null
       return Math.min(1, Math.max(0, started / max))
+    }
+
+    function isWorkspaceArchiveActiveError(error) {
+      return Boolean(error && (error.name === 'WorkspaceArchiveError' || error.code === 'workspace/sessions-active'))
     }
 
     function pathBaseName(value) {
@@ -2428,7 +2439,7 @@ window.__ModuleLoader__.load({
         } catch { showError(new Error(t('path.copyFailed'))) }
       }
 
-      const runAction = useCallback(async (key, action, successText) => {
+      const runAction = useCallback(async (key, action, successText, errorTextFor) => {
         setBusy(key)
         setNotice(null)
         try {
@@ -2438,7 +2449,8 @@ window.__ModuleLoader__.load({
           await relayStore.refresh()
           return value === undefined ? true : value
         } catch (error) {
-          setNotice({ tone: 'error', text: describeError(error) })
+          const directed = typeof errorTextFor === 'function' ? errorTextFor(error) : null
+          setNotice({ tone: 'error', text: directed || describeError(error) })
           return null
         } finally {
           setBusy(null)
@@ -2750,7 +2762,8 @@ window.__ModuleLoader__.load({
           const archived = await uiWorkspaceService.archiveAllSessions(workspace.workspaceId)
           return { ok: true, archivedCount: Array.isArray(archived) ? archived.length : null }
         }, (result) => result && Number.isFinite(result.archivedCount)
-          ? `${t('sidebar.archiveAllDone')} · ${result.archivedCount}` : t('sidebar.archiveAllDone'))
+          ? `${t('sidebar.archiveAllDone')} · ${result.archivedCount}` : t('sidebar.archiveAllDone'),
+        (error) => isWorkspaceArchiveActiveError(error) ? t('sidebar.archiveAllActive') : null)
       }
 
       const addParentWorkspace = async (workspace) => {
@@ -3213,8 +3226,8 @@ window.__ModuleLoader__.load({
             onContextMenu: (event) => openWorkspaceMenu(node.id, event),
           }, [
             h('button', {
-              key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.pickupWorkspace', { name: node.title }),
-              'aria-label': `${t('drag.pickupWorkspace', { name: node.title })}`, disabled: Boolean(busy),
+              key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.gripWorkspace', { name: node.title }),
+              'aria-label': `${t('drag.gripWorkspace', { name: node.title })}`, disabled: Boolean(busy),
               onMouseDown: (event) => event.stopPropagation(),
               onPointerDown: (event) => beginLongPress(event, 'workspace', node.id, node.title, { immediate: true }),
             }, h(SvgIcon, { name: 'grip', size: 14 })),
@@ -3288,8 +3301,8 @@ window.__ModuleLoader__.load({
             'data-drag-source': dragSource && dragSource.kind === 'group' && dragSource.id === group.id ? 'true' : undefined,
           }, [
             h('button', {
-              key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.pickupGroup', { name: group.title }),
-              'aria-label': `${t('drag.pickupGroup', { name: group.title })}`, disabled: Boolean(busy),
+              key: 'grip', type: 'button', className: 'kwr-sb-iconbtn kwr-sb-primary-action kwr-sb-grip', title: t('drag.gripGroup', { name: group.title }),
+              'aria-label': `${t('drag.gripGroup', { name: group.title })}`, disabled: Boolean(busy),
               onMouseDown: (event) => event.stopPropagation(),
               onPointerDown: (event) => beginLongPress(event, 'group', group.id, group.title, { immediate: true }),
             }, h(SvgIcon, { name: 'grip', size: 14 })),
@@ -5624,6 +5637,7 @@ window.__ModuleLoader__.load({
         sessionTitleOf,
         sessionTooltipOf,
         goalProgressOf,
+        isWorkspaceArchiveActiveError,
         syncOutcomeNotice,
         workspaceGroupTarget,
         isWorkspaceExpanded,

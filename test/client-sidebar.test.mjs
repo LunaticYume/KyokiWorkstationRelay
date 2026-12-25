@@ -129,14 +129,22 @@ test('sidebar model applies archived visibility, local filters and the share/wor
 
 test('title helper and sync notices match the sidebar contract', () => {
   const { module } = loadClient()
-  const { sessionTitleOf, sessionTooltipOf, syncOutcomeNotice, workspaceGroupTarget } = module.__test
+  const { sessionTitleOf, sessionTooltipOf, isWorkspaceArchiveActiveError, syncOutcomeNotice, workspaceGroupTarget } = module.__test
   assert.equal(sessionTitleOf({ title: '  Real  ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Real')
   assert.equal(sessionTitleOf({ title: '   ', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Folder')
-  assert.equal(sessionTitleOf({ blank: true, displayTitle: 'Folder' }, 'session-y', '新会话'), '新会话')
+  assert.equal(sessionTitleOf({ blank: true, title: '重命名后的空会话', displayTitle: 'Folder' }, 'session-y', '新会话'), '重命名后的空会话', 'a renamed blank session shows its title')
+  assert.equal(sessionTitleOf({ blank: true, displayTitle: 'Folder' }, 'session-y', '新会话'), 'Folder', 'displayTitle precedes the blank fallback')
+  assert.equal(sessionTitleOf({ blank: true }, 'session-y', '新会话'), '新会话', 'an unnamed blank session keeps the blank label')
+  assert.equal(sessionTitleOf({ blank: true, title: '', displayTitle: 'session-y' }, 'session-y', '新会话'), '新会话', 'displayTitle equal to the session id does not shadow the blank label')
   assert.equal(sessionTitleOf({ title: '', displayTitle: 'session-z' }, 'session-z', '新会话'), 'sidebar.untitled', 'displayTitle identical to the session id falls through to the untitled placeholder')
   assert.equal(sessionTitleOf({ title: '  ', displayTitle: ' ' }, 'session-z', '新会话'), 'sidebar.untitled', 'no title and no displayTitle falls back to the untitled placeholder')
   assert.equal(sessionTooltipOf({ title: '', displayTitle: 'Folder' }, 'session-x', '新会话'), 'Folder · session-x', 'tooltip always carries the full session id')
   assert.equal(sessionTooltipOf({ blank: true }, 'session-y', '新会话'), '新会话 · session-y')
+  assert.equal(sessionTooltipOf({ blank: true, title: '重命名后的空会话' }, 'session-y', '新会话'), '重命名后的空会话 · session-y')
+  assert.equal(isWorkspaceArchiveActiveError({ name: 'WorkspaceArchiveError' }), true)
+  assert.equal(isWorkspaceArchiveActiveError({ code: 'workspace/sessions-active' }), true)
+  assert.equal(isWorkspaceArchiveActiveError(new Error('network down')), false)
+  assert.equal(isWorkspaceArchiveActiveError(null), false)
   same(syncOutcomeNotice({ ran: true }, null), { tone: 'ok', text: 'sidebar.synced' })
   same(syncOutcomeNotice({ ran: false, reason: 'busy' }, null), { tone: 'info', text: 'sidebar.syncBusy' })
   same(syncOutcomeNotice({ ran: false, reason: 'disabled' }, { syncEnabled: false }), { tone: 'info', text: 'sidebar.syncPaused' })
@@ -577,6 +585,16 @@ test('popup anchors carry live trigger tops while dead side-preview code is gone
   assert.doesNotMatch(CLIENT, /'group\.(previewTitle|previewHint|previewCount|createChildAndAssign)'/)
 })
 
+test('archive-all gives active-session failures a directed notice and keeps the generic fallback', () => {
+  assert.match(CLIENT, /uiWorkspaceService\.archiveAllSessions\(workspace\.workspaceId\)/)
+  assert.match(CLIENT, /const runAction = useCallback\(async \(key, action, successText, errorTextFor\) => \{/)
+  assert.match(CLIENT, /const directed = typeof errorTextFor === 'function' \? errorTextFor\(error\) : null/)
+  assert.match(CLIENT, /setNotice\(\{ tone: 'error', text: directed \|\| describeError\(error\) \}\)/)
+  assert.match(CLIENT, /\(error\) => isWorkspaceArchiveActiveError\(error\) \? t\('sidebar\.archiveAllActive'\) : null\)/)
+  assert.ok(CLIENT.includes("'sidebar.archiveAllActive': '有活跃会话未归档，请先结束或暂停正在运行的会话'"))
+  assert.ok(CLIENT.includes("'sidebar.archiveAllActive': 'Active sessions were not archived; stop or pause running sessions first'"))
+})
+
 test('workspace menu keeps native-equivalent actions, right-click binding and the toolbar native fallback', () => {
   assert.match(CLIENT, /key: 'reveal-workspace'[^\n]*t\('sidebar\.revealWorkspace'\)/)
   assert.match(CLIENT, /key: 'archive-all-sessions'[^\n]*t\('sidebar\.archiveAllSessions'\)/)
@@ -607,6 +625,26 @@ test('grip leads workspace and group rows while session rows keep only the overf
   assert.ok(!sessionBlock.includes("key: 'pin'"), 'session row no longer renders a quick pin button')
   assert.doesNotMatch(CLIENT, /pinBusy|archiveBusy/, 'dead busy flags of the removed quick buttons are gone')
   assert.match(CLIENT, /-row>\.kwr-[^`\n]+-grip\{width:18px\}/, 'row-leading grip is narrowed')
+  assert.match(CLIENT, /-grip\{touch-action:none;cursor:grab;position:relative;z-index:1\}/, 'grip is a positioned hit-area context layered above adjacent row buttons')
+  assert.match(CLIENT, /-row>\.kwr-[^`\n]+-grip::before\{content:"";position:absolute;inset:0 -3px\}/, 'grip hit area extends 3px on both sides without changing its 18px visual width')
+
+  assert.ok(workspaceBlock.includes("t('drag.gripWorkspace', { name: node.title })"), 'workspace grip uses the action label')
+  assert.ok(groupBlock.includes("t('drag.gripGroup', { name: group.title })"), 'group grip uses the action label')
+  assert.equal((workspaceBlock.match(/drag\.gripWorkspace/g) || []).length, 2, 'workspace grip title and aria-label both use the action label')
+  assert.equal((groupBlock.match(/drag\.gripGroup/g) || []).length, 2, 'group grip title and aria-label both use the action label')
+  assert.doesNotMatch(workspaceBlock.slice(workspaceBlock.indexOf("key: 'grip'"), workspaceBlock.indexOf("key: 'main'")), /drag\.pickup/)
+  assert.doesNotMatch(groupBlock.slice(groupBlock.indexOf("key: 'grip'"), groupBlock.indexOf("key: 'main'")), /drag\.pickup/)
+  for (const line of [
+    "'drag.gripWorkspace': '按住拖动以移动工作区 {name}'",
+    "'drag.gripGroup': '按住拖动以移动分组 {name}'",
+    "'drag.gripWorkspace': 'Drag to move workspace {name}'",
+    "'drag.gripGroup': 'Drag to move group {name}'",
+    "'drag.pickupWorkspace': '正在拖动工作区 {name}'",
+    "'drag.pickupGroup': '正在拖动分组 {name}'",
+    "'drag.pickupWorkspace': 'Dragging workspace {name}'",
+    "'drag.pickupGroup': 'Dragging group {name}'",
+  ]) assert.ok(CLIENT.includes(line), `locale keeps ${line}`)
+  assert.ok(CLIENT.includes("t(drag.kind === 'workspace' ? 'drag.pickupWorkspace' : 'drag.pickupGroup'"), 'drag status line keeps the pickup labels')
 })
 
 test('running rows surge left to right and the breathing halo code is gone', () => {
