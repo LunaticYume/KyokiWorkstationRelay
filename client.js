@@ -1051,6 +1051,7 @@ window.__ModuleLoader__.load({
 .kwr-sb-grip{touch-action:none;cursor:grab;position:relative;z-index:1}
 .kwr-sb-row>.kwr-sb-grip{width:18px}
 .kwr-sb-row>.kwr-sb-grip::before{content:"";position:absolute;inset:0 -3px}
+.kwr-sb-group-row[data-depth-zero="true"]{padding-left:calc(var(--kwr-depth,0) * 7px + 4px)}
 .kwr-sb-row[data-recency]{transition:background-color .16s ease,box-shadow .16s ease;--kwr-rec-edge:rgba(160,180,200,.1)}
 .kwr-sb-row[data-recency="0"]{--kwr-rec-edge:rgba(190,225,255,.95)}
 .kwr-sb-row[data-recency="1"]{--kwr-rec-edge:rgba(185,222,255,.93)}
@@ -3346,6 +3347,7 @@ window.__ModuleLoader__.load({
           h('div', {
             key: 'row', className: 'kwr-sb-row kwr-sb-group-row', role: 'treeitem', 'aria-level': depth + 1,
             'aria-expanded': open ? 'true' : 'false', 'data-clickable': 'true',
+            'data-depth-zero': depth === 0 ? 'true' : undefined,
             'data-menu-open': menuOpen ? 'true' : 'false', style: { '--kwr-depth': Math.min(depth, 5), '--kwr-rec-w': `${50 - 5 * Math.min(depth, 5)}%` },
             'data-recency': activity.tier, 'data-activity': activity.activity, title: recencyTitle(activity),
             'data-kwr-drop': 'group', 'data-kwr-id': group.id,

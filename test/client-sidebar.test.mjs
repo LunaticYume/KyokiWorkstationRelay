@@ -724,6 +724,20 @@ test('grip leads workspace and group rows while session rows keep only the overf
   assert.ok(CLIENT.includes("t(drag.kind === 'workspace' ? 'drag.pickupWorkspace' : 'drag.pickupGroup'"), 'drag status line keeps the pickup labels')
 })
 
+test('depth-zero group rows get a left hit-area compensation without marking other rows', () => {
+  const slice = (from, to) => CLIENT.slice(CLIENT.indexOf(from), CLIENT.indexOf(to))
+  const workspaceBlock = slice('const renderWorkspace = (node, depth) => {', 'const renderGroup = (group, depth) => {')
+  const groupBlock = slice('const renderGroup = (group, depth) => {', 'const renderBucket = (key, title, count, children, depth) => {')
+  assert.match(groupBlock, /'data-depth-zero': depth === 0 \? 'true' : undefined/, 'only depth-zero group rows carry the hit-area marker')
+  assert.doesNotMatch(workspaceBlock, /data-depth-zero/, 'workspace rows never carry the depth-zero marker')
+  assert.match(
+    CLIENT,
+    /-group-row\[data-depth-zero="true"\]\{padding-left:calc\(var\(--kwr-depth,0\) \* 7px \+ 4px\)\}/,
+    'the marker adds 3px only to depth-zero group row padding for grip hit area',
+  )
+  assert.match(CLIENT, /-row\{display:flex[^}\n]*padding-left:calc\(var\(--kwr-depth,0\) \* 7px \+ 1px\)/, 'the base row rule is not widened globally')
+})
+
 test('running rows surge left to right and the breathing halo code is gone', () => {
   assert.match(CLIENT, /@keyframes kwr-halo-surge\{0%\{background-position:200% 0\}100%\{background-position:-100% 0\}\}/)
   assert.match(CLIENT, /data-activity="running"\]::after\{background:linear-gradient\(90deg/)
