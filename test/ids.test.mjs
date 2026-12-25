@@ -68,7 +68,7 @@ test('host RPC boundaries refuse traversal-shaped shareId/peerId without writing
     fs.rmSync(home, { recursive: true, force: true })
   })
   const api = provided.get('relay')
-  assert.equal((await api.status()).version, '0.9.7')
+  assert.equal((await api.status()).version, '0.9.8')
 
   const rootPath = fs.mkdtempSync(path.join(os.tmpdir(), 'kwr-ids-share-'))
   t.after(() => fs.rmSync(rootPath, { recursive: true, force: true }))

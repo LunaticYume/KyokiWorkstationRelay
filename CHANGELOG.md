@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.8
+
+- 回归① · 工作区手风琴恢复：`openSession` 不再调用 `persistWorkspaceReveal` 写入 `workspaceExpanded`，只保留 `revealGroupChain`；打开已有会话后旧工作区交还 `holdsCurrent` 自动折叠，显式偏好仍优先。新增源码级与模型层回归断言。
+- 回归② · 会话“打开即上浮”：打开会话成功后在独立的本机 `lastAccessAt` 存储中记录访问时间（独立 localStorage key，上限 200 条，按时间戳 FIFO 剪枝）；`updated` 模式改用 `max(lastAccessAt, updatedAt)` 排序，兼容 ISO 字符串与异常时间值，`manual` 与 pinned 语义保持不变。运行时取证宿主 `view.sidebarView.orderBy=updated`，本地无 `orderBy` 覆盖。新增写入/剪枝、排序与接线测试。
+- grip 最外层分组行命中补偿：depth=0 分组行新增 `data-depth-zero` 标记，CSS 仅将该行 `padding-left` 从 1px 提到 4px（+3px），其他行不受影响。真实桌面渲染页以 `document.elementFromPoint` 每 0.25px 扫描 9 条最外层分组行，有效命中宽度均为 **24.75px**（≥24px）；视觉缩进仅 +3px，chevron 中心仍命中 main，已知左缘重叠与工作区/非最外层分组一致（1.25px）。完整键盘拖拽模式仍留在 TODO-005。
+- 发布：版本统一为 0.9.8（package.json、index.js、README 与测试断言），重建 `local-kyoki-workstation-relay-0.9.8.tgz`；全量测试 318 tests / 316 pass / 0 fail / 2 skipped。真实桌面验收记录见 [Done.md](Done.md) 的「v0.9.8」节。
+
 ## 0.9.7
 
 - `scripts/pack.mjs` 发布打包加固：读取 `index.js` 版本常量时容忍双引号与任意空白；入口判断先对两侧路径做 `fs.realpathSync.native` 归一；Windows 的 `pnpm.cmd` 回退路径改为显式调用 `cmd.exe /d /s /c`（不再把参数数组与 `shell:true` 并用，消除 Node DEP0190）；校验 `pnpm pack` 末行产物的 basename 必须等于由包名与版本推导的期望名并确认文件存在，否则非零退出。
