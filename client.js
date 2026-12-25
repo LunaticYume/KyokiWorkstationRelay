@@ -11,6 +11,8 @@ window.__ModuleLoader__.load({
     const POLL_MS = 3000
     const SIDEBAR_PREF_KEY = 'kwr.sidebar.' + 'takeover.v6'
     const COLLAPSED_KEY = 'kwr.sidebar.collapsed'
+    const LAST_ACCESS_KEY = 'kwr.sidebar.lastAccessAt.v1'
+    const LAST_ACCESS_LIMIT = 200
 
     const ZH = {
       'panel.title': 'KyokiSynchronizationRatio',
@@ -1123,6 +1125,13 @@ window.__ModuleLoader__.load({
       return typeof value === 'string' ? value.trim() : ''
     }
 
+    function parseTimestamp(value) {
+      const numeric = Number(value)
+      if (Number.isFinite(numeric)) return Math.max(0, numeric)
+      const parsed = typeof value === 'string' ? Date.parse(value) : NaN
+      return Number.isFinite(parsed) ? Math.max(0, parsed) : 0
+    }
+
     function sessionTitleOf(summary, sessionId, blankLabel) {
       const title = cleanTitle(summary && summary.title)
       if (title) return title
@@ -1254,6 +1263,41 @@ window.__ModuleLoader__.load({
       return [prefs, (patch) => { const next = writeLocalPrefs(patch); setPrefs(next); return next }]
     }
 
+    function pruneLastAccessAt(access, limit = LAST_ACCESS_LIMIT) {
+      const source = access && typeof access === 'object' ? access : {}
+      const requested = Number(limit)
+      const cap = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : LAST_ACCESS_LIMIT
+      if (cap === 0) return {}
+      const entries = Object.entries(source)
+        .filter(([sessionId]) => typeof sessionId === 'string' && sessionId !== '')
+        .map(([sessionId, value]) => [sessionId, parseTimestamp(value)])
+        .sort((a, b) => a[1] - b[1])
+      return Object.fromEntries(entries.slice(-cap))
+    }
+
+    function recordSessionAccess(access, sessionId, at = Date.now(), limit = LAST_ACCESS_LIMIT) {
+      const next = pruneLastAccessAt(access, limit)
+      if (typeof sessionId !== 'string' || sessionId === '') return next
+      next[sessionId] = parseTimestamp(at) || Date.now()
+      return pruneLastAccessAt(next, limit)
+    }
+
+    function readLastAccessAt() {
+      try {
+        if (typeof localStorage === 'undefined') return {}
+        const parsed = JSON.parse(localStorage.getItem(LAST_ACCESS_KEY) || 'null')
+        return pruneLastAccessAt(parsed)
+      } catch { return {} }
+    }
+
+    function writeLastAccessAt(access) {
+      const next = pruneLastAccessAt(access)
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.setItem(LAST_ACCESS_KEY, JSON.stringify(next))
+      } catch { /* private mode: the in-memory ordering remains effective */ }
+      return next
+    }
+
     function readSidebarPref() {
       try {
         if (typeof localStorage === 'undefined') return true
@@ -1292,6 +1336,7 @@ window.__ModuleLoader__.load({
         .map((id, index) => [id, index]))
       const archivedFilter = ['default', 'show', 'only'].includes(input.archivedFilter) ? input.archivedFilter : (input.showArchived ? 'show' : 'default')
       const orderBy = input.orderBy === 'manual' ? 'manual' : 'updated'
+      const lastAccessAt = input.lastAccessAt && typeof input.lastAccessAt === 'object' ? input.lastAccessAt : {}
       const nestWorkspaces = Boolean(input.nestWorkspaces)
       const blankLabel = input.blankLabel || t('sidebar.newSession')
 
@@ -1326,7 +1371,7 @@ window.__ModuleLoader__.load({
           pinned: pinnedOrder.has(sessionId),
           selected,
           blank: Boolean(summary.blank),
-          updatedAt: Number(summary.updatedAt) || 0,
+          updatedAt: parseTimestamp(summary.updatedAt),
           workspaceId: ownerById.get(sessionId) ?? null,
         }
       }
@@ -1335,7 +1380,9 @@ window.__ModuleLoader__.load({
         const bp = b.pinned ? pinnedOrder.get(b.id) : Number.POSITIVE_INFINITY
         if (ap !== bp) return ap - bp
         if (orderBy === 'manual') return (manualRank.get(a.id) ?? 0) - (manualRank.get(b.id) ?? 0) || (a.id < b.id ? -1 : 1)
-        if (a.updatedAt !== b.updatedAt) return b.updatedAt - a.updatedAt
+        const at = Math.max(a.updatedAt, parseTimestamp(lastAccessAt[a.id]))
+        const bt = Math.max(b.updatedAt, parseTimestamp(lastAccessAt[b.id]))
+        if (at !== bt) return bt - at
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
       })
 
@@ -2267,6 +2314,7 @@ window.__ModuleLoader__.load({
       const [expandedOverride, setExpandedOverride] = useState(() => ({ ...readLocalPrefs().groupExpanded }))
       const [collapsedWorkspaces, setCollapsedWorkspaces] = useState(readCollapsedSet)
       const [workspaceOverride, setWorkspaceOverride] = useState(() => ({ ...readLocalPrefs().workspaceExpanded }))
+      const [lastAccessAt, setLastAccessAt] = useState(readLastAccessAt)
       const [activityNow, setActivityNow] = useState(Date.now())
       useEffect(() => { const timer = setInterval(() => setActivityNow(Date.now()), 60000); return () => clearInterval(timer) }, [])
       const [dialog, setDialog] = useState(null)
@@ -2367,9 +2415,10 @@ window.__ModuleLoader__.load({
         sessionsState: sessionSnap || { ids: [], byId: {} },
         archivedSessionIds: workspaceSnap ? workspaceSnap.archivedSessionIds : [],
         pinnedSessionIds: workspaceSnap ? workspaceSnap.pinnedSessionIds : [],
+        lastAccessAt,
         sidebarView,
         blankLabel,
-      }), [visibleGroupsForModel, workspaceGroups, visibleNativeWorkspaces, sessionSnap, workspaceSnap, sidebarView.kyokiEnabled, sidebarView.groupBy, sidebarView.orderBy, sidebarView.archivedFilter, blankLabel, localPrefs.hiddenGroups])
+      }), [visibleGroupsForModel, workspaceGroups, visibleNativeWorkspaces, sessionSnap, workspaceSnap, sidebarView.kyokiEnabled, sidebarView.groupBy, sidebarView.orderBy, sidebarView.archivedFilter, blankLabel, localPrefs.hiddenGroups, lastAccessAt])
       const model = built.model
       const filtered = useMemo(() => filterWorkspaceSidebarModel(model, query), [model, query])
       const searching = query.trim() !== ''
@@ -2547,6 +2596,9 @@ window.__ModuleLoader__.load({
           if (!uiWorkspaceService || typeof uiWorkspaceService.openSession !== 'function') throw new Error('uiWorkspace.openSession is unavailable')
           if (row.workspaceId) revealGroupChain(workspaceGroups[row.workspaceId] || null).catch(showError)
           uiWorkspaceService.openSession(row.id)
+          const nextAccess = recordSessionAccess(readLastAccessAt(), row.id, Date.now())
+          writeLastAccessAt(nextAccess)
+          setLastAccessAt(nextAccess)
         } catch (error) {
           setNotice({ tone: 'error', text: `${t('sidebar.openFailed')}: ${String(error && error.message ? error.message : error)}` })
         }
@@ -5653,6 +5705,11 @@ window.__ModuleLoader__.load({
         normalizeSidebarView,
         buildSidebarViewModel,
         resolveDragDrop,
+        parseTimestamp,
+        pruneLastAccessAt,
+        recordSessionAccess,
+        readLastAccessAt,
+        writeLastAccessAt,
         WorkspaceSidebarSlot,
         SidebarBoundary,
       },
