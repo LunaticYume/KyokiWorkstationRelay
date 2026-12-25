@@ -169,6 +169,17 @@ test('workspace expansion defaults to collapsed except the current session works
   assert.equal(currentSessionWorkspaceId(workspaces, { byId: {} }), null)
 })
 
+test('opening a session no longer pins the workspace open and unrecorded old workspaces fold again', () => {
+  const adapter = (from, to) => CLIENT.slice(CLIENT.indexOf(from), CLIENT.indexOf(to))
+  const openSession = adapter('const openSession = (row) => {', 'const startSession = (workspaceId) => {')
+  assert.ok(openSession.includes('revealGroupChain'), 'opening a session still reveals the logical group chain')
+  assert.ok(!openSession.includes('persistWorkspaceReveal'), 'opening a session must not write an explicit workspace expansion override')
+
+  const { module } = loadClient()
+  const { isWorkspaceExpanded } = module.__test
+  assert.equal(isWorkspaceExpanded({}, 'w-old', false), false, 'an old unrecorded workspace falls back to collapsed after the current session moves away')
+})
+
 test('logical group picker exposes four levels and excludes a subtree when moving a group', () => {
   const { module } = loadClient()
   const { flattenLogicalGroups } = module.__test

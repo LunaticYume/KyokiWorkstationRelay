@@ -2545,7 +2545,7 @@ window.__ModuleLoader__.load({
         }
         try {
           if (!uiWorkspaceService || typeof uiWorkspaceService.openSession !== 'function') throw new Error('uiWorkspace.openSession is unavailable')
-          if (row.workspaceId) persistWorkspaceReveal(row.workspaceId, workspaceGroups[row.workspaceId] || null).catch(showError)
+          if (row.workspaceId) revealGroupChain(workspaceGroups[row.workspaceId] || null).catch(showError)
           uiWorkspaceService.openSession(row.id)
         } catch (error) {
           setNotice({ tone: 'error', text: `${t('sidebar.openFailed')}: ${String(error && error.message ? error.message : error)}` })
