@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.9
+
+- Fixed · 回归① 会话命名：`sessionTitleOf` 回退链改为 `title →（blank ? blankLabel : shortIdOf(sessionId)）`，完全移除 `displayTitle` 回退（v0.9.6/v0.9.7 引入后导致同工作区无标题会话全部同名为目录名）；新增 `shortIdOf`（去 `session-` 前缀取 UUID 首段 8 位），新建会话恢复「新会话」占位，首轮对话后由 Host 自动命名接管，tooltip 仍含完整 session id。
+- Reverted · 回归② 点击重排：完整回退 `5a46c52` 引入的 `lastAccessAt` 点击记录排序（常量、读写/剪枝函数、状态注入、useMemo 依赖、openSession 记录点与导出全部移除），恢复 v0.9.7 的 pinned → manual → updatedAt 降序；仅保留 `parseTimestamp` 对 updatedAt 的 ISO 防御解析。
+- Fixed · 回归③a 折叠遗留：host（`index.js` 新增 `tryWorkspaceExpandedTrueClearedMigration`，marker `view.workspaceExpandedTrueCleared`）与 client（模块加载期一次性清理，localStorage 标记 `…trueCleared.v1`）两端各跑一次性迁移——删历史 `workspaceExpanded=true` 键、保留显式 `false`、丢弃脏数据，marker 防重跑；`persistWorkspaceReveal` 的合法 true 写入不受影响。
+- Fixed · 回归③b 动效观感：`prefers-reduced-motion:reduce` 块内 running/completed `::after` 只保留左竖条 `box-shadow`（`inset 5px 0 0` / `inset 4px 0 0`），删除整行 3px 内嵌描边环与 32/36px 内发光晕；`{animation:none;background:none}` 基础规则逐字保留，allow-motion 浪涌（`kwr-halo-surge`/`kwr-halo-sweep`）一行不动。
+- 发布：版本统一为 0.9.9（package.json、index.js、README 与测试断言），重建 `local-kyoki-workstation-relay-0.9.9.tgz`；全量测试 318 tests / 316 pass / 0 fail / 2 skipped。真实桌面验收记录见 [Done.md](Done.md) 的「v0.9.9」节。
+
 ## 0.9.8
 
 - 回归① · 工作区手风琴恢复：`openSession` 不再调用 `persistWorkspaceReveal` 写入 `workspaceExpanded`，只保留 `revealGroupChain`；打开已有会话后旧工作区交还 `holdsCurrent` 自动折叠，显式偏好仍优先。新增源码级与模型层回归断言。

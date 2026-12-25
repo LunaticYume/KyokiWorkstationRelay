@@ -44,7 +44,7 @@ test('checkVersions refuses a missing host declaration', (t) => {
 })
 
 test('expectedTarballName follows pnpm naming for scoped and unscoped packages', () => {
-  assert.equal(expectedTarballName('@local/kyoki-workstation-relay', '0.9.8'), 'local-kyoki-workstation-relay-0.9.8.tgz')
+  assert.equal(expectedTarballName('@local/kyoki-workstation-relay', '0.9.9'), 'local-kyoki-workstation-relay-0.9.9.tgz')
   assert.equal(expectedTarballName('plain-pkg', '1.2.3'), 'plain-pkg-1.2.3.tgz')
 })
 
@@ -52,7 +52,7 @@ test('resolvePackedTarball takes the last output line and checks name and existe
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kwr-pack-out-'))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   const name = '@local/kyoki-workstation-relay'
-  const version = '0.9.8'
+  const version = '0.9.9'
   const expected = expectedTarballName(name, version)
   const good = path.join(dir, expected)
   fs.writeFileSync(good, 'tarball')
@@ -60,7 +60,7 @@ test('resolvePackedTarball takes the last output line and checks name and existe
 
   const wrong = path.join(dir, 'local-kyoki-workstation-relay-0.9.6.tgz')
   fs.writeFileSync(wrong, 'stale')
-  assert.throws(() => resolvePackedTarball(`${good}\n${wrong}\n`, { packageName: name, version, base: dir }), /unexpected tarball "local-kyoki-workstation-relay-0\.9\.6\.tgz" \(expected local-kyoki-workstation-relay-0\.9\.8\.tgz\)/)
+  assert.throws(() => resolvePackedTarball(`${good}\n${wrong}\n`, { packageName: name, version, base: dir }), new RegExp(`unexpected tarball "local-kyoki-workstation-relay-0\\.9\\.6\\.tgz" \\(expected local-kyoki-workstation-relay-${version.replace(/\./g, '\\.')}\\.tgz\\)`))
 
   fs.rmSync(good)
   assert.throws(() => resolvePackedTarball(`${good}\n`, { packageName: name, version, base: dir }), /tarball not found/)

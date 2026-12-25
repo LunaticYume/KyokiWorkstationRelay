@@ -4,7 +4,7 @@
 
 ![两台设备通过 KyokiSynchronizationRatio连接，侧栏按分组与最近活动着色](docs/preview.svg)
 
-当前版本：**0.9.8** · [更新日志](CHANGELOG.md) · [MIT License](LICENSE)
+当前版本：**0.9.9** · [更新日志](CHANGELOG.md) · [MIT License](LICENSE)
 
 > **声明：本项目全部由 DeepSeek 4.1 Flash 生成，主要用途为自用。**
 > 名称取自《EVA》的同步率（同调率）概念。
@@ -21,7 +21,7 @@
 
 ## 安装与启用
 
-1. 在 DSH 的插件管理页面选择 **添加插件**，安装构建产物 `dist/local-kyoki-workstation-relay-0.9.8.tgz`；或在本地开发目录使用插件管理器的本地目录入口。
+1. 在 DSH 的插件管理页面选择 **添加插件**，安装构建产物 `dist/local-kyoki-workstation-relay-0.9.9.tgz`；或在本地开发目录使用插件管理器的本地目录入口。
 2. 启用插件后，在管理面板打开 **KyokiSynchronizationRatio**。左侧栏右侧的 `KyokiSynchronizationRatio` 入口可切换到分组侧栏；关闭插件或从菜单恢复原生侧栏会停止接管。
 3. 从源码安装依赖：`pnpm install --frozen-lockfile`。要求 Node ≥ 22.19.0、DSH `^0.3.0-rc.1`；本机以 DSH `0.3.0-rc.5` 验收。
 
