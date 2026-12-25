@@ -8,7 +8,7 @@ import { closePairingWindows } from '../src/server.js'
 
 const quiet = { info() {}, warn() {} }
 
-async function withHost(t, { workspaces = [], config = {}, legacyLayout = null } = {}) {
+async function withHost(t, { workspaces = [], config = {}, legacyLayout = null, partitions = null } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kwr-v06-'))
   const previous = process.env.DSH_HOME
   process.env.DSH_HOME = home
@@ -22,6 +22,11 @@ async function withHost(t, { workspaces = [], config = {}, legacyLayout = null }
     const file = path.join(home, 'storages', 'dsh-homepage', 'sidebar-layout.json')
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, JSON.stringify(legacyLayout))
+  }
+  if (partitions) {
+    const file = path.join(home, 'storages', 'kyoki-workstation-relay', 'partitions.json')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify(partitions))
   }
   const mod = await import('../index.js')
   const provided = new Map()
@@ -80,7 +85,9 @@ test('legacy expanded view is migrated once and sidebar preferences persist loca
   }
   const { api, home } = await withHost(t, { legacyLayout, workspaces: [{ id: 'w1', path: 'E:\\One' }] })
   let tree = await api.tree()
-  assert.deepEqual(tree.workspaceExpanded, { w1: false, w2: true }, 'only boolean explicit values are imported')
+  assert.deepEqual(tree.workspaceExpanded, { w1: false }, 'the legacy true import is immediately cleared by the one-time cleanup; explicit false survives')
+  const clearedMarker = (await api.partitions()).v2.view.workspaceExpandedTrueCleared
+  assert.equal(clearedMarker.cleared, 1, 'w2 was counted as cleared')
   const saved = await api.saveSidebarPreferences({ workspaceExpanded: { w1: true, w2: false, w3: true } })
   assert.equal(saved.ok, true)
   assert.deepEqual(saved.workspaceExpanded, { w1: true, w2: false, w3: true })
@@ -95,6 +102,30 @@ test('legacy expanded view is migrated once and sidebar preferences persist loca
   assert.equal(persisted.w1, true, 'later homepage file changes never overwrite the explicit local preference')
   const doc = (await api.partitions()).v2
   assert.deepEqual(doc.view.workspaceExpanded, persisted)
+})
+
+test('legacy workspaceExpanded true pins are cleared once while explicit false survives', async (t) => {
+  const partitions = {
+    version: 2, deviceId: 'test-device', lamport: 3, groups: {}, members: {}, workspaceMembers: {},
+    view: { workspaceExpanded: { wa: true, wb: false, wc: 'junk' } },
+    updatedAt: new Date().toISOString(),
+  }
+  const { api, home } = await withHost(t, {
+    partitions,
+    workspaces: [{ id: 'wa', path: 'E:\\A' }, { id: 'wb', path: 'E:\\B' }],
+  })
+  const tree = await api.tree()
+  assert.deepEqual(tree.workspaceExpanded, { wb: false }, 'true pins are removed, explicit false kept, junk dropped')
+  const doc = (await api.partitions()).v2
+  assert.equal(doc.view.workspaceExpandedTrueCleared.cleared, 1)
+  assert.equal(doc.view.workspaceExpandedTrueCleared.dropped, 1)
+
+  const file = path.join(home, 'storages', 'kyoki-workstation-relay', 'partitions.json')
+  const onDisk = JSON.parse(fs.readFileSync(file, 'utf8'))
+  onDisk.view.workspaceExpanded.wa = true
+  fs.writeFileSync(file, JSON.stringify(onDisk))
+  const again = await api.tree()
+  assert.equal(again.workspaceExpanded.wa, true, 'the marker prevents the cleanup from ever rerunning')
 })
 
 test('group share candidates include descendants and bind the new share to its group', async (t) => {

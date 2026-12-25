@@ -1256,6 +1256,28 @@ window.__ModuleLoader__.load({
       try { if (typeof window !== 'undefined' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent(LOCAL_PREFS_EVENT)) } catch { /* noop */ }
       return next
     }
+    /** Drop legacy explicit `true` expansion pins, keep deliberate `false` collapses. */
+    function clearWorkspaceExpandedTrue(prefs) {
+      const source = prefs && typeof prefs === 'object' && prefs.workspaceExpanded && typeof prefs.workspaceExpanded === 'object'
+        ? prefs.workspaceExpanded
+        : {}
+      const workspaceExpanded = {}
+      let changed = false
+      for (const [workspaceId, value] of Object.entries(source)) {
+        if (value === true) { changed = true; continue }
+        if (value === false) { workspaceExpanded[workspaceId] = false; continue }
+        changed = true
+      }
+      return { workspaceExpanded, changed }
+    }
+    const WORKSPACE_TRUE_CLEARED_KEY = `${LOCAL_PREFS_KEY}.trueCleared.v1`
+    try {
+      if (typeof localStorage !== 'undefined' && !localStorage.getItem(WORKSPACE_TRUE_CLEARED_KEY)) {
+        const cleared = clearWorkspaceExpandedTrue(readLocalPrefs())
+        if (cleared.changed) writeLocalPrefs({ workspaceExpanded: cleared.workspaceExpanded })
+        localStorage.setItem(WORKSPACE_TRUE_CLEARED_KEY, JSON.stringify({ at: new Date().toISOString() }))
+      }
+    } catch { /* private mode: the cleanup retries on the next load */ }
     function useLocalPrefs() {
       const [prefs, setPrefs] = useState(readLocalPrefs)
       useEffect(() => {
@@ -5669,6 +5691,7 @@ window.__ModuleLoader__.load({
         buildSidebarViewModel,
         resolveDragDrop,
         parseTimestamp,
+        clearWorkspaceExpandedTrue,
         WorkspaceSidebarSlot,
         SidebarBoundary,
       },

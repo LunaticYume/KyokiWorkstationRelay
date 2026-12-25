@@ -183,6 +183,31 @@ test('opening a session no longer pins the workspace open and unrecorded old wor
   assert.equal(isWorkspaceExpanded({}, 'w-old', false), false, 'an old unrecorded workspace falls back to collapsed after the current session moves away')
 })
 
+test('one-time local cleanup drops legacy workspaceExpanded true pins and never revives them', () => {
+  const PREFS_KEY = 'kwr.sidebar.localPrefs.v1'
+  const store = new Map([[PREFS_KEY, JSON.stringify({ workspaceExpanded: { wa: true, wb: false, wc: 'junk' }, groupExpanded: { g1: true } })]])
+  const localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)) },
+  }
+  const { module } = loadClient({ localStorage })
+  const { clearWorkspaceExpandedTrue, isWorkspaceExpanded } = module.__test
+
+  const cleaned = clearWorkspaceExpandedTrue({ workspaceExpanded: { wa: true, wb: false, wc: 'junk' } })
+  same(cleaned.workspaceExpanded, { wb: false }, 'true pins removed, explicit false kept, junk dropped')
+  assert.equal(cleaned.changed, true)
+  same(clearWorkspaceExpandedTrue({ workspaceExpanded: { wb: false } }), { workspaceExpanded: { wb: false }, changed: false }, 'a clean map reports no change')
+
+  const persisted = JSON.parse(store.get(PREFS_KEY))
+  same(persisted.workspaceExpanded, { wb: false }, 'module load cleared the stored true pins')
+  same(persisted.groupExpanded, { g1: true }, 'group expansion is untouched')
+  assert.ok(store.has(`${PREFS_KEY}.trueCleared.v1`), 'the one-time marker was written')
+
+  const workspacePreferences = { ...{}, ...persisted.workspaceExpanded }
+  assert.equal(isWorkspaceExpanded(workspacePreferences, 'wa', false), false, 'a cleared workspace stays closed by fallback and never revives')
+  assert.equal(isWorkspaceExpanded(workspacePreferences, 'wb', true), false, 'explicit false still beats holdsCurrent')
+})
+
 test('logical group picker exposes four levels and excludes a subtree when moving a group', () => {
   const { module } = loadClient()
   const { flattenLogicalGroups } = module.__test

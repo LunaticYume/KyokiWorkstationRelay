@@ -387,7 +387,7 @@ export function apply(ctx, config) {
       doc = migrateDoc(raw, { deviceId: device.deviceId, shares: store.readShares().shares })
       store.writePartitions(doc)
     }
-    return tryLegacyWorkspaceViewMigration(tryLegacyGroupingMigration(doc).doc).doc
+    return tryWorkspaceExpandedTrueClearedMigration(tryLegacyWorkspaceViewMigration(tryLegacyGroupingMigration(doc).doc).doc).doc
   }
 
   /** One-time hand-over of the old homepage's explicit workspace expansion map. */
@@ -420,6 +420,35 @@ export function apply(ctx, config) {
     }
     store.writePartitions(next)
     return { doc: next, migrated: imported > 0 }
+  }
+
+  /**
+   * One-time cleanup of legacy pinned-open workspace expansion: drop every
+   * explicit `true` (the accordion decides from holdsCurrent again) while
+   * keeping explicit `false` (a deliberate user collapse still wins).
+   */
+  function tryWorkspaceExpandedTrueClearedMigration(doc) {
+    const view = isPlainObject(doc.view) ? doc.view : {}
+    if (view.workspaceExpandedTrueCleared) return { doc, migrated: false }
+    const previous = isPlainObject(view.workspaceExpanded) ? view.workspaceExpanded : {}
+    const nextMap = {}
+    let cleared = 0
+    let dropped = 0
+    for (const [workspaceId, value] of Object.entries(previous)) {
+      if (value === true) { cleared += 1; continue }
+      if (value === false) { nextMap[workspaceId] = false; continue }
+      dropped += 1
+    }
+    const next = {
+      ...doc,
+      view: {
+        ...view,
+        workspaceExpanded: nextMap,
+        workspaceExpandedTrueCleared: { at: new Date().toISOString(), cleared, dropped },
+      },
+    }
+    store.writePartitions(next)
+    return { doc: next, migrated: cleared > 0 || dropped > 0 }
   }
 
   function saveSidebarPreferences(patch = {}) {
