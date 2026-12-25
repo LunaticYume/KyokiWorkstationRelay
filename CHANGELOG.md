@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.7
+
+- `scripts/pack.mjs` 发布打包加固：读取 `index.js` 版本常量时容忍双引号与任意空白；入口判断先对两侧路径做 `fs.realpathSync.native` 归一；Windows 的 `pnpm.cmd` 回退路径改为显式调用 `cmd.exe /d /s /c`（不再把参数数组与 `shell:true` 并用，消除 Node DEP0190）；校验 `pnpm pack` 末行产物的 basename 必须等于由包名与版本推导的期望名并确认文件存在，否则非零退出。
+- grip 可达性（方案 b）：保持 18px 视觉宽度，用自身 `::before`（`inset:0 -3px`）扩到约 24px 命中区，并加 `z-index:1` 让外扩区盖在相邻 main 按钮之上。新增 `drag.gripWorkspace` / `drag.gripGroup` 动作语 locale 专供 grip 的 `title`/`aria-label`；旧 `drag.pickup*` 仍用于拖拽进行中状态栏。实测工作区行有效命中宽度 24.5px；最外层分组行左侧受列表边界裁切为 22.5px，完整键盘拖拽模式延后到 TODO-005。
+- blank 空会话重命名修复：`sessionTitleOf` 的回退顺序对齐原生 `displayTitleOf`，改为 `title → displayTitle（≠ sessionId）→ blankLabel（仅 blank）→ 未命名占位`；尚没有任何消息但已手动改名的空会话会显示新标题，tooltip 仍带完整 Session ID。
+- 「归档所有会话」定向错误提示：`WorkspaceArchiveError` 或 `workspace/sessions-active` 时提示「有活跃会话未归档，请先结束或暂停正在运行的会话」，其他错误保留通用描述；归档返回值数组契约经宿主源码核实无需改主流程。
+- 真实桌面验收记录见 [Done.md](Done.md) 的「v0.9.7」节：正常/减少动态效果下的浪涌与完成态、工作区右键菜单、goal 进度条、16 档色阶对比度、grip 命中实测、blank 会话重命名与层级回归逐项记录；触屏硬件、系统鼠标手感与截图受环境限制的项明确标注未验证。
+
 ## 0.9.6
 
 - 适配 DSH 0.3.0-rc.5。
