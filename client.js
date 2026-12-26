@@ -1092,6 +1092,24 @@ window.__ModuleLoader__.load({
 .kwr-sb-row[data-recency="13"]{--kwr-rec-rgb:215,236,241;--kwr-rec-a:0.208;--kwr-rec-edge:rgba(148,172,194,.12)}
 .kwr-sb-row[data-recency="14"]{--kwr-rec-rgb:225,240,245;--kwr-rec-a:0.184;--kwr-rec-edge:rgba(146,170,192,.11)}
 .kwr-sb-row[data-recency="15"]{--kwr-rec-rgb:234,244,250;--kwr-rec-a:0.160;--kwr-rec-edge:rgba(144,168,190,.10)}
+/* Container rows (logical groups + workspaces) use a warm amber/bronze ramp; sessions keep the blue ramp. Same HSL lightness progression as blue; alpha is 0.75x the blue ladder to keep dark-theme text contrast (fallback "adjust alpha first"). */
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="0"]{--kwr-rec-rgb:224,167,70;--kwr-rec-a:0.390}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="1"]{--kwr-rec-rgb:222,168,75;--kwr-rec-a:0.372}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="2"]{--kwr-rec-rgb:221,170,81;--kwr-rec-a:0.354}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="3"]{--kwr-rec-rgb:219,171,87;--kwr-rec-a:0.336}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="4"]{--kwr-rec-rgb:220,175,99;--kwr-rec-a:0.318}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="5"]{--kwr-rec-rgb:220,181,113;--kwr-rec-a:0.300}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="6"]{--kwr-rec-rgb:222,187,126;--kwr-rec-a:0.282}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="7"]{--kwr-rec-rgb:223,193,140;--kwr-rec-a:0.264}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="8"]{--kwr-rec-rgb:225,198,151;--kwr-rec-a:0.246}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="9"]{--kwr-rec-rgb:227,204,165;--kwr-rec-a:0.228}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="10"]{--kwr-rec-rgb:230,211,178;--kwr-rec-a:0.210}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="11"]{--kwr-rec-rgb:233,218,191;--kwr-rec-a:0.192}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="12"]{--kwr-rec-rgb:236,224,204;--kwr-rec-a:0.174}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="13"]{--kwr-rec-rgb:240,231,216;--kwr-rec-a:0.156}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="14"]{--kwr-rec-rgb:244,237,226;--kwr-rec-a:0.138}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency="15"]{--kwr-rec-rgb:248,243,236;--kwr-rec-a:0.120}
+:is(.kwr-sb-group-row,.kwr-sb-workspace-row)[data-recency]{--kwr-rec-edge:rgba(152,160,172,.55)}
 .kwr-sb-row[data-recency]>.kwr-sb-main,.kwr-sb-row[data-recency]>.kwr-sb-session-main{background:transparent;color:inherit}
 .kwr-sb-row[data-activity]{box-shadow:none;animation:none}
  .kwr-sb-row[data-activity]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}

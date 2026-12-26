@@ -855,3 +855,44 @@ test('overflow expansion state persists separately and keeps existing collapsed 
   same([...empty.readOverflowExpandedSet()], [], 'absence means folded by default')
   same([...empty.readCollapsedSet()], ['bucket:unassigned'], 'legacy default remains collapsed unassigned bucket')
 })
+
+test('container rows use a 16-tier amber ramp while session rows keep the blue ramp', () => {
+  const baseTiers = [...CLIENT.matchAll(/^\.kwr-[^\n]+?-row\[data-recency="(\d+)"\]\{--kwr-rec-rgb:([^;]+);--kwr-rec-a:([0-9.]+)/gm)]
+    .map((match) => ({ tier: Number(match[1]), rgb: match[2].split(',').map(Number), alpha: Number(match[3]) }))
+  const containerTiers = [...CLIENT.matchAll(/:is\(\.kwr-[^\n]+?-group-row,\.kwr-[^\n]+?-workspace-row\)\[data-recency="(\d+)"\]\{--kwr-rec-rgb:([^;]+);--kwr-rec-a:([0-9.]+)/g)]
+    .map((match) => ({ tier: Number(match[1]), rgb: match[2].split(',').map(Number), alpha: Number(match[3]) }))
+  assert.equal(baseTiers.length, 16, 'the existing blue 16-tier ramp stays in place')
+  assert.equal(containerTiers.length, 16, 'exactly sixteen container overrides are added')
+  same(baseTiers.map((rule) => rule.tier), Array.from({ length: 16 }, (_, index) => index))
+  same(containerTiers.map((rule) => rule.tier), Array.from({ length: 16 }, (_, index) => index))
+
+  const hue = ([r, g, b]) => {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+    if (!d) return 0
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+    return (h * 60 + 360) % 360
+  }
+  const lightness = ([r, g, b]) => (Math.max(r, g, b) + Math.min(r, g, b)) / 510 * 100
+  baseTiers.forEach((base, index) => {
+    const amber = containerTiers[index]
+    assert.notDeepEqual(amber.rgb, base.rgb, `tier ${index} container rgb differs from the base blue`)
+    const h = hue(amber.rgb)
+    assert.ok(h >= 35 && h <= 45, `tier ${index} is warm amber/bronze (hue ${h.toFixed(1)})`)
+    assert.ok(Math.abs(lightness(amber.rgb) - lightness(base.rgb)) < 0.6, `tier ${index} preserves the blue HSL lightness ramp`)
+    assert.ok(Math.abs(amber.alpha - base.alpha * 0.75) < 0.0006, `tier ${index} keeps the alpha ramp shape at 0.75x to meet dark-theme contrast`)
+  })
+  assert.deepEqual(baseTiers[0].rgb, [38, 112, 255], 'blue tier 0 is untouched')
+  assert.deepEqual(baseTiers[15].rgb, [234, 244, 250], 'blue tier 15 is untouched')
+  assert.deepEqual(containerTiers[0].rgb, [224, 167, 70], 'amber tier 0 starts near the warm gold target')
+  assert.deepEqual(containerTiers[15].rgb, [248, 243, 236], 'amber tier 15 fades to a warm pale cream')
+
+  assert.equal((CLIENT.match(/-row\[data-recency\]::before\{/g) || []).length, 1, 'the single ::before gradient wash is still shared through variables')
+  const edgeLine = CLIENT.split('\n').find((line) => line.includes(':is(') && line.includes('[data-recency]{--kwr-rec-edge:'))
+  assert.ok(edgeLine, 'container rows reset the hover/menu edge variable')
+  const edge = edgeLine.match(/--kwr-rec-edge:rgba\((\d+),(\d+),(\d+),([0-9.]+)\)/).slice(1).map(Number)
+  assert.ok(Math.max(...edge.slice(0, 3)) - Math.min(...edge.slice(0, 3)) <= 24, 'container hover edge is neutral gray, not blue')
+  assert.ok(edge[0] >= 130 && edge[0] <= 180 && edge[3] >= 0.45, 'container hover edge is a visible medium gray')
+  assert.ok(CLIENT.indexOf(edgeLine) > CLIENT.indexOf('.kwr-') && CLIENT.indexOf(':is(.kwr-') > CLIENT.indexOf('-row[data-recency="15"]{--kwr-rec-rgb:'), 'the overrides follow the base ramp in cascade order')
+  assert.ok(CLIENT.includes('.kwr-sb-row[data-recency="0"]{--kwr-rec-rgb:38,112,255;--kwr-rec-a:0.520}'), 'the base blue rule is unchanged')
+  assert.ok(CLIENT.includes("'--kwr-rec-edge'") === false, 'edge is still consumed only through the CSS variable')
+})
