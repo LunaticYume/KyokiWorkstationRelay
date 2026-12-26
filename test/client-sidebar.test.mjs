@@ -786,3 +786,72 @@ test('sidebar hierarchy wires distinct row shapes and typography for group, work
   assert.match(CLIENT, /-bucket-mark\{[^\n]*height:2px/)
   assert.doesNotMatch(CLIENT, /-session\{display:flex/)
 })
+
+test('workspace overflow is render-only: the model keeps all sessions and search reaches the folded tail', () => {
+  const { module } = loadClient()
+  const { buildSidebarViewModel, filterWorkspaceSidebarModel } = module.__test
+  const ids = Array.from({ length: 13 }, (_, index) => `s${String(index).padStart(2, '0')}`)
+  const byId = Object.fromEntries(ids.map((id, index) => [id, {
+    id, title: index === 0 ? 'Oldest hidden target' : `Session ${index}`, updatedAt: index + 1, running: index === 2, retainedBy: {},
+  }]))
+  const built = buildSidebarViewModel({
+    groups: [{ id: 'g', title: 'Group', order: 0 }],
+    workspaceGroups: { 'w-big': 'g' },
+    nativeWorkspaces: [{ workspaceId: 'w-big', path: 'E:\\Big', title: 'Big', sessionIds: ids }],
+    sessionsState: { ids, byId },
+    archivedSessionIds: [], pinnedSessionIds: [], sidebarView: { kyokiEnabled: true, orderBy: 'updated' },
+  })
+  const big = built.model.groups[0].children.find((node) => node.id === 'w-big')
+  assert.equal(big.sessions.length, 13, 'the model node is never truncated to K')
+  same(big.sessions.map((row) => row.id), [...ids].reverse(), 'the model keeps the full updatedAt-descending order')
+  assert.equal(built.model.allSessions.length, 13, 'flat/all data remains complete')
+  assert.equal(big.sessions.find((row) => row.id === 's02').running, true, 'a running session can live past K')
+  const tail = big.sessions[12]
+  assert.equal(tail.id, 's00', 'the oldest target sits beyond the first ten')
+  const filtered = filterWorkspaceSidebarModel(built.model, 'oldest hidden target')
+  assert.equal(filtered.groups[0].children[0].sessions[0].id, 's00', 'search reaches the would-be folded tail without truncation')
+  assert.equal(built.model.filtering, false, 'the unfiltered model stays complete')
+})
+
+test('workspace children split at K=10 and append one overflow bucket row only for the tail', () => {
+  const slice = (from, to) => CLIENT.slice(CLIENT.indexOf(from), CLIENT.indexOf(to))
+  const workspaceBlock = slice('const renderWorkspace = (node, depth) => {', 'const renderGroup = (group, depth) => {')
+  const bucketBlock = slice('const renderBucket = (key, title, count, children, depth) => {', 'const renderSessionMenu = () => {')
+  assert.match(CLIENT, /const SESSION_OVERFLOW_THRESHOLD = 10\b/, 'K is ten and fixed for this round')
+  assert.match(workspaceBlock, /const visible = node\.sessions\.slice\(0, SESSION_OVERFLOW_THRESHOLD\)/, 'only the first K sessions render directly')
+  assert.match(workspaceBlock, /const rest = node\.sessions\.slice\(SESSION_OVERFLOW_THRESHOLD\)/, 'the tail is sliced for the overflow bucket')
+  assert.ok(workspaceBlock.includes('...visible.map((row) => renderSession(row, depth + 1))'), 'visible rows keep the original depth')
+  assert.ok(workspaceBlock.includes("renderBucket('bucket:overflow:' + node.id, t('sidebar.moreSessions', { count: rest.length }), rest.length,"), 'the overflow container uses the shared bucket renderer')
+  assert.ok(workspaceBlock.includes('rest.length > 0 ? [renderBucket('), 'the bucket is appended only when a tail exists')
+  assert.ok(workspaceBlock.includes('rest.map((row) => renderSession(row, depth + 2))'), 'the tail sessions render as bucket children')
+  assert.ok(!CLIENT.slice(CLIENT.indexOf('function buildWorkspaceSidebarModel'), CLIENT.indexOf('const renderWorkspace')).includes('SESSION_OVERFLOW_THRESHOLD'), 'the model layer never uses the render threshold')
+  assert.ok(bucketBlock.includes("const isOverflow = key.startsWith('bucket:overflow:')"), 'bucket rendering knows the overflow key prefix')
+  assert.ok(bucketBlock.includes('isOverflow ? toggleOverflow(key) : toggleCollapsed(key)'), 'overflow rows toggle their own expanded set while legacy buckets keep collapsed-set semantics')
+  assert.ok(CLIENT.includes("'sidebar.moreSessions': '还有 {count} 个更早会话'"))
+  assert.ok(CLIENT.includes("'sidebar.moreSessions': '{count} earlier sessions'"))
+  assert.ok(CLIENT.includes("for (const row of filtered.allSessions || []) rows.push(renderSession(row, 0))"), 'flat mode remains the untouched full-list escape hatch')
+})
+
+test('overflow expansion state persists separately and keeps existing collapsed bucket keys compatible', () => {
+  const collapsedKey = CLIENT.match(/const COLLAPSED_KEY = '([^']+)'/)[1]
+  const overflowKey = CLIENT.match(/const OVERFLOW_EXPANDED_KEY = '([^']+)'/)[1]
+  const store = new Map([
+    [collapsedKey, JSON.stringify(['bucket:unassigned', 'bucket:ungrouped', 'not-a-bucket'])],
+    [overflowKey, JSON.stringify(['bucket:overflow:w-big', 7, 'other:key', 'bucket:overflow:w-other'])],
+  ])
+  const localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)) },
+  }
+  const { module } = loadClient({ localStorage })
+  const { readCollapsedSet, readOverflowExpandedSet } = module.__test
+  same([...readCollapsedSet()], ['bucket:unassigned', 'bucket:ungrouped'], 'legacy bucket collapse keys remain readable and foreign keys stay filtered')
+  same([...readOverflowExpandedSet()], ['bucket:overflow:w-big', 'bucket:overflow:w-other'], 'only overflow bucket keys load from the expanded store')
+  assert.ok(CLIENT.includes('const [overflowExpanded, setOverflowExpanded] = useState(readOverflowExpandedSet)'), 'expanded set is initialized empty/from storage')
+  assert.ok(CLIENT.includes('localStorage.setItem(OVERFLOW_EXPANDED_KEY, JSON.stringify([...overflowExpanded]))'), 'expanded set persists as a JSON array under its own key')
+  assert.ok(CLIENT.includes('}, [overflowExpanded])'), 'the persistence effect follows expanded set changes')
+  assert.match(CLIENT, /if \(typeof key === 'string' && key\.startsWith\('bucket:overflow:'\)\) return searching \|\| overflowExpanded\.has\(key\)/, 'searching short-circuits overflow buckets open')
+  const empty = loadClient({ localStorage: { getItem: () => null, setItem() {} } }).module.__test
+  same([...empty.readOverflowExpandedSet()], [], 'absence means folded by default')
+  same([...empty.readCollapsedSet()], ['bucket:unassigned'], 'legacy default remains collapsed unassigned bucket')
+})

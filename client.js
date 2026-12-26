@@ -11,6 +11,10 @@ window.__ModuleLoader__.load({
     const POLL_MS = 3000
     const SIDEBAR_PREF_KEY = 'kwr.sidebar.' + 'takeover.v6'
     const COLLAPSED_KEY = 'kwr.sidebar.collapsed'
+    // Sessions past this many in one workspace fold into a render-only bucket.
+    // K is fixed for now; if it should be user-adjustable it can move to viewOptions later.
+    const SESSION_OVERFLOW_THRESHOLD = 10
+    const OVERFLOW_EXPANDED_KEY = 'kwr.sidebar.overflowExpanded.v1'
 
     const ZH = {
       'panel.title': 'KyokiSynchronizationRatio',
@@ -281,6 +285,7 @@ window.__ModuleLoader__.load({
       'sidebar.noWorkspaces': '还没有工作区。点击 + 添加工作区。',
       'sidebar.noMatches': '没有匹配的工作区或会话',
       'sidebar.unassigned': '未归入工作区',
+      'sidebar.moreSessions': '还有 {count} 个更早会话',
       'sidebar.newSession': '新会话',
       'sidebar.untitled': '未命名会话',
       'sidebar.running': '运行中',
@@ -683,6 +688,7 @@ window.__ModuleLoader__.load({
       'sidebar.noWorkspaces': 'No workspaces yet. Use + to add one.',
       'sidebar.noMatches': 'No matching workspaces or sessions',
       'sidebar.unassigned': 'Not in a workspace',
+      'sidebar.moreSessions': '{count} earlier sessions',
       'sidebar.newSession': 'New session',
       'sidebar.untitled': 'Untitled session',
       'sidebar.running': 'Running',
@@ -1229,6 +1235,18 @@ window.__ModuleLoader__.load({
         return new Set(Array.isArray(parsed) ? parsed.filter((entry) => typeof entry === 'string' && entry.startsWith('bucket:')) : [])
       } catch {
         return fallback
+      }
+    }
+
+    function readOverflowExpandedSet() {
+      try {
+        if (typeof localStorage === 'undefined') return new Set()
+        const raw = localStorage.getItem(OVERFLOW_EXPANDED_KEY)
+        if (!raw) return new Set()
+        const parsed = JSON.parse(raw)
+        return new Set(Array.isArray(parsed) ? parsed.filter((entry) => typeof entry === 'string' && entry.startsWith('bucket:overflow:')) : [])
+      } catch {
+        return new Set()
       }
     }
 
@@ -2301,6 +2319,7 @@ window.__ModuleLoader__.load({
       const [localPrefs, setLocalPrefs] = useLocalPrefs()
       const [expandedOverride, setExpandedOverride] = useState(() => ({ ...readLocalPrefs().groupExpanded }))
       const [collapsedWorkspaces, setCollapsedWorkspaces] = useState(readCollapsedSet)
+      const [overflowExpanded, setOverflowExpanded] = useState(readOverflowExpandedSet)
       const [workspaceOverride, setWorkspaceOverride] = useState(() => ({ ...readLocalPrefs().workspaceExpanded }))
       const [activityNow, setActivityNow] = useState(Date.now())
       useEffect(() => { const timer = setInterval(() => setActivityNow(Date.now()), 60000); return () => clearInterval(timer) }, [])
@@ -2327,6 +2346,11 @@ window.__ModuleLoader__.load({
           if (typeof localStorage !== 'undefined') localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedWorkspaces]))
         } catch { /* browser-local expansion is a convenience */ }
       }, [collapsedWorkspaces])
+      useEffect(() => {
+        try {
+          if (typeof localStorage !== 'undefined') localStorage.setItem(OVERFLOW_EXPANDED_KEY, JSON.stringify([...overflowExpanded]))
+        } catch { /* browser-local expansion is a convenience */ }
+      }, [overflowExpanded])
       useEffect(() => {
         if (searchOpen && searchRef.current) {
           try { searchRef.current.focus() } catch { /* focus is best effort */ }
@@ -2522,11 +2546,22 @@ window.__ModuleLoader__.load({
           return next
         })
       }
+      const toggleOverflow = (key) => {
+        setOverflowExpanded((current) => {
+          const next = new Set(current)
+          if (next.has(key)) next.delete(key)
+          else next.add(key)
+          return next
+        })
+      }
       const isGroupOpen = (group) => {
         if (searching) return true
         return Object.prototype.hasOwnProperty.call(expandedOverride, group.id) ? Boolean(expandedOverride[group.id]) : !group.collapsed
       }
-      const isBucketOpen = (key) => searching || !collapsedWorkspaces.has(key)
+      const isBucketOpen = (key) => {
+        if (typeof key === 'string' && key.startsWith('bucket:overflow:')) return searching || overflowExpanded.has(key)
+        return searching || !collapsedWorkspaces.has(key)
+      }
       const revealGroupChain = async (groupId) => {
         if (!groupId) return
         const ids = groupAncestors(groupId).filter((id) => {
@@ -3249,6 +3284,8 @@ window.__ModuleLoader__.load({
         const menuOpen = Boolean(menu && menu.kind === 'workspace' && menu.wsId === node.id)
         const childWorkspaces = Array.isArray(node.children) ? node.children : []
         const hasContent = node.sessions.length > 0 || childWorkspaces.length > 0
+        const visible = node.sessions.slice(0, SESSION_OVERFLOW_THRESHOLD)
+        const rest = node.sessions.slice(SESSION_OVERFLOW_THRESHOLD)
         return h('div', { key: node.key, role: 'none' }, [
           h('div', {
             key: 'row', className: 'kwr-sb-row kwr-sb-workspace-row', role: 'treeitem', 'aria-level': depth + 1,
@@ -3312,7 +3349,8 @@ window.__ModuleLoader__.load({
             hasContent
               ? [
                 ...childWorkspaces.map((child) => renderWorkspace(child, depth + 1)),
-                ...node.sessions.map((row) => renderSession(row, depth + 1)),
+                ...visible.map((row) => renderSession(row, depth + 1)),
+                ...(rest.length > 0 ? [renderBucket('bucket:overflow:' + node.id, t('sidebar.moreSessions', { count: rest.length }), rest.length, rest.map((row) => renderSession(row, depth + 2)), depth + 1)] : []),
               ]
               : (searching || sidebarView.archivedFilter === 'only' ? null : h('div', { className: 'kwr-sb-empty' }, t('sidebar.noSessions')))),
         ])
@@ -3428,13 +3466,14 @@ window.__ModuleLoader__.load({
 
       const renderBucket = (key, title, count, children, depth) => {
         const open = isBucketOpen(key)
+        const isOverflow = key.startsWith('bucket:overflow:')
         return h('div', { key, role: 'none' }, [
           h('div', {
             key: 'row', className: 'kwr-sb-row kwr-sb-bucket-row', role: 'treeitem', 'aria-level': depth + 1,
             'aria-expanded': open ? 'true' : 'false', 'data-clickable': 'true',
             style: { '--kwr-depth': Math.min(depth, 5) },
           }, [
-            h('button', { key: 'main', type: 'button', className: 'kwr-sb-main', onClick: () => toggleCollapsed(key) }, [
+            h('button', { key: 'main', type: 'button', className: 'kwr-sb-main', onClick: () => (isOverflow ? toggleOverflow(key) : toggleCollapsed(key)) }, [
               h('span', { key: 'chev', className: 'kwr-sb-chev', 'data-open': open ? 'true' : 'false', 'aria-hidden': true }, h(SvgIcon, { name: 'chevron', size: 12 })),
               h('span', { key: 'mark', className: 'kwr-sb-bucket-mark', 'aria-hidden': true }),
               h('span', { key: 'title', className: 'kwr-sb-title kwr-sb-bucket-title' }, title),
@@ -5692,6 +5731,8 @@ window.__ModuleLoader__.load({
         resolveDragDrop,
         parseTimestamp,
         clearWorkspaceExpandedTrue,
+        readCollapsedSet,
+        readOverflowExpandedSet,
         WorkspaceSidebarSlot,
         SidebarBoundary,
       },
