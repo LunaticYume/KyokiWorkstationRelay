@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.11
+
+- 新功能 · 同工作区会话超量收纳（K=10）：`renderWorkspace` 的 children 只在渲染层拆分 `visible = sessions.slice(0,10)` 与 `rest = sessions.slice(10)`；`rest.length > 0` 时在末尾追加一行复用 `renderBucket` 的 overflow 容器（key `bucket:overflow:<workspaceId>`，文案 zh「还有 {count} 个更早会话」/ en「{count} earlier sessions」）。模型层与 `filterWorkspaceSidebarModel` 绝不截断，因此搜索可命中折叠区会话；`overflowExpanded` 为独立 Set 状态，默认空即折叠，用独立 localStorage 数组持久化，`searching` 时短路强制展开；legacy `bucket:unassigned` 等既有 bucket 的 collapsed 语义不变，flat 视图仍直出完整列表。
+- 样式 · 容器行琥珀/古铜色系 16 档：仅对逻辑分组行与工作区行新增 16 条 `:is(.kwr-{T}-group-row,.kwr-{T}-workspace-row)[data-recency="N"]` 覆盖，使用 hue≈38° 的暖琥珀色 ramp（tier0 `rgb(224,167,70)` → tier15 `rgb(248,243,236)`）；会话行保留原 16 档蓝色 recency 系，既有蓝色规则与 `::before` 洗色、running/completed halo、静态左竖条、goal 进度条均通过 `--kwr-rec-*` 变量自动联动。容器行 hover/menu-open edge 重置为中灰 `rgba(152,160,172,.55)`；分组色点与调色板未改。对比度按运行时 20 等分 alpha 合成采样：直接用蓝梯 alpha 时深色最坏 5.29:1 不达标，故按回退决策先只调容器 alpha（0.75×蓝梯、形状不变，0.390→0.120）；复测真实令牌深色最坏 **7.13:1**（tier0）、浅色最坏 **13.80:1**（tier0），均高于门槛（深 ≥6.63:1、浅 ≥8.89:1），未启用候选 2 taupe。
+- 发布：版本统一为 0.9.11（package.json、index.js VERSION、README 当前版本与包名、test/ids 与 test/pack 断言），重建 `local-kyoki-workstation-relay-0.9.11.tgz`；全量测试 322 tests / 320 pass / 0 fail / 2 skipped。说明：v0.9.10 已先行作为 GitHub 仓库直装说明的纯文档/版本发布（`58fa874`，含 tag 与 origin/main），因此 `docs/prompts/v0.9.10/` 原定的收纳与色系功能改为紧随其后的 0.9.11 发布，不改写既有提交与 tag。
+
 ## 0.9.10
 
 - 文档 · GitHub 仓库直装与升级：说明 DSH 0.3.0-rc.5 在已有旧版时重复使用同一 HTTPS 仓库地址，`pnpm` 虽已更新版本，但依赖文本仍保持 `github:LunaticYume/KyokiWorkstationRelay`，导致 DSH 报「无法从依赖变更中确定安装了哪一个包」；补充 Release 安装包、GitHub 简写与先移除旧版后重装三种方式。问题位于 DSH 的安装识别逻辑，插件仓库字段无法绕过。
