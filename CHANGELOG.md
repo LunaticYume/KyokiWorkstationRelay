@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.12
+
+- 兼容 · DSH 0.4.0-rc.1：`engines.dsh` 改为 `^0.4.0-rc.1`；工作区目录统一经 `ctx.workspaceRegistry.environments.mainDirectory(ws.defaultEnvironmentId)` 获取，工作区状态改用插件本地 `fs` 检查（存在且可读）；客户端 `remote:desktopFiles`、`uiSession:sessionStatus` 迁移到冒号服务键；宿主 relay 命名空间新增 `archiveAllSessions({workspaceId})` 调 `workspaceRegistry.archiveAllSessions`，并识别 0.4 的 `WorkspaceActiveSessionsError`，保留活跃会话定向提示与失败回退。
+- 面板 · 文案精简与双开关：zh/en 主页描述压缩为一句功能短句（27/57 字符），面板内嵌 19 处文案重写并保留 key/插值；RelayPanel 头部新增「同步引擎」「分组美化」两个独立 `role=switch` 开关。同步开关经 `saveSettings({patch:{enabled}})` 持久化、tree 回传 `enabled`，关闭即停止周期同步与监听并空转 `syncNow`，失败回滚并提示；分组美化开关复用 `sidebarPref` 管道，两开关互不影响。
+- 文档 · README 先美化后同步：将美化能力（分组、快捷操作、活动色阶、接管与偏好）置于安装之前，同步能力置于安装之后；原安装与 GitHub 升级说明保留，DSH 要求同步为 `^0.4.0-rc.1`（本机按 0.4.0-rc.1 验收）。
+- 折叠阈值 · 默认 K=5 与详情页自定义：`sidebarView.overflowThreshold` 默认 5、clamp 3–50、非数回退 5，宿主校验、客户端归一化与合并链路贯通；`renderWorkspace` 从 sidebarView 读取每工作区直出数。RelayPanel 无选中概览卡新增数字控件（± 步进与 number 输入，越界 clamp，宿主保存失败回滚并提示）；本地覆盖刷新后保持。
+- 发布：六处版本锚点统一为 0.9.12（package.json、index.js VERSION、README 当前版本与两处包名、test/ids 与 test/pack 断言），重建 `dist/local-kyoki-workstation-relay-0.9.12.tgz`；全量测试 332 tests / 330 pass / 0 fail / 2 skipped。提交按 05 建议分组（代码、README、发布收尾），均本地提交、未推送；`dist/` 与 `*.tgz` 按 `.gitignore` 不入库。
+
 ## 0.9.11
 
 - 新功能 · 同工作区会话超量收纳（K=10）：`renderWorkspace` 的 children 只在渲染层拆分 `visible = sessions.slice(0,10)` 与 `rest = sessions.slice(10)`；`rest.length > 0` 时在末尾追加一行复用 `renderBucket` 的 overflow 容器（key `bucket:overflow:<workspaceId>`，文案 zh「还有 {count} 个更早会话」/ en「{count} earlier sessions」）。模型层与 `filterWorkspaceSidebarModel` 绝不截断，因此搜索可命中折叠区会话；`overflowExpanded` 为独立 Set 状态，默认空即折叠，用独立 localStorage 数组持久化，`searching` 时短路强制展开；legacy `bucket:unassigned` 等既有 bucket 的 collapsed 语义不变，flat 视图仍直出完整列表。
