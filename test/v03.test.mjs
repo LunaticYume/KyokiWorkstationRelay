@@ -33,10 +33,14 @@ async function withHost(t, { services = {}, config = {} } = {}) {
 }
 
 function registry(paths) {
+  const environmentIdOf = (entry, index) => entry.defaultEnvironmentId ?? `env-${entry.id ?? index}`
+  const directories = new Map(paths.map((entry, index) => [environmentIdOf(entry, index), entry.path]))
   return {
     list: () => paths.map((entry, index) => ({
-      id: entry.id, path: entry.path, title: entry.title ?? `W${index}`, sessionIds: [], status: () => 'ok',
+      id: entry.id, defaultEnvironmentId: environmentIdOf(entry, index), title: entry.title ?? `W${index}`,
+      sessionIds: [], createdAt: null, updatedAt: null,
     })),
+    environments: { mainDirectory: (id) => directories.get(id) },
   }
 }
 

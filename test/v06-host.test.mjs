@@ -30,10 +30,14 @@ async function withHost(t, { workspaces = [], config = {}, legacyLayout = null, 
   }
   const mod = await import('../index.js')
   const provided = new Map()
+  const environmentIdOf = (entry, index) => entry.defaultEnvironmentId ?? `env-${entry.id ?? index}`
+  const directories = new Map(workspaces.map((entry, index) => [environmentIdOf(entry, index), entry.path]))
   const registry = {
     list: () => workspaces.map((entry, index) => ({
-      id: entry.id, path: entry.path, title: entry.title ?? `W${index}`, sessionIds: entry.sessionIds ?? [], status: () => 'ok',
+      id: entry.id, defaultEnvironmentId: environmentIdOf(entry, index), title: entry.title ?? `W${index}`,
+      sessionIds: entry.sessionIds ?? [], createdAt: null, updatedAt: null,
     })),
+    environments: { mainDirectory: (id) => directories.get(id) },
   }
   mod.apply({
     logger: quiet,
@@ -180,10 +184,10 @@ test('moving a registered workspace updates both records and removing its share 
 test('sidebar view preferences validate atomically, persist locally and are returned with defaults', async (t) => {
   const { api } = await withHost(t)
   let tree = await api.tree()
-  assert.deepEqual(tree.sidebarView, { kyokiEnabled: true, groupBy: 'workspace', orderBy: 'updated', archivedFilter: 'default' })
+  assert.deepEqual(tree.sidebarView, { kyokiEnabled: true, groupBy: 'workspace', orderBy: 'updated', archivedFilter: 'default', overflowThreshold: 5 })
   const updated = await api.saveSidebarPreferences({ sidebarView: { kyokiEnabled: false, groupBy: 'workspace-tree', orderBy: 'manual', archivedFilter: 'only' } })
   assert.equal(updated.ok, true)
-  assert.deepEqual(updated.sidebarView, { kyokiEnabled: false, groupBy: 'workspace-tree', orderBy: 'manual', archivedFilter: 'only' })
+  assert.deepEqual(updated.sidebarView, { kyokiEnabled: false, groupBy: 'workspace-tree', orderBy: 'manual', archivedFilter: 'only', overflowThreshold: 5 })
   tree = await api.tree()
   assert.equal(tree.sidebarView.groupBy, 'workspace-tree')
   assert.equal(tree.sidebarView.archivedFilter, 'only')
@@ -198,6 +202,34 @@ test('sidebar view preferences validate atomically, persist locally and are retu
   assert.equal((await api.tree()).sidebarView.groupBy, 'workspace-tree')
   const v2 = (await api.partitions()).v2
   assert.equal(v2.view.sidebarView.kyokiEnabled, false)
+})
+
+test('sidebar overflowThreshold defaults to 5, clamps 3-50, falls back for non-numbers, and rejects atomically', async (t) => {
+  const partitions = {
+    version: 2, deviceId: 'test-device', lamport: 1, groups: {}, members: {}, workspaceMembers: {},
+    view: { sidebarView: { overflowThreshold: 'many' } }, updatedAt: new Date().toISOString(),
+  }
+  const { api } = await withHost(t, { partitions })
+  assert.equal((await api.tree()).sidebarView.overflowThreshold, 5, 'stored non-number values fall back to the default')
+
+  const low = await api.saveSidebarPreferences({ sidebarView: { overflowThreshold: 1 } })
+  assert.equal(low.ok, true)
+  assert.equal(low.sidebarView.overflowThreshold, 3, 'below-range values clamp to 3')
+  const high = await api.saveSidebarPreferences({ sidebarView: { overflowThreshold: 999 } })
+  assert.equal(high.ok, true)
+  assert.equal(high.sidebarView.overflowThreshold, 50, 'above-range values clamp to 50')
+  const nonNumber = await api.saveSidebarPreferences({ sidebarView: { overflowThreshold: 'many' } })
+  assert.equal(nonNumber.ok, true)
+  assert.equal(nonNumber.sidebarView.overflowThreshold, 5, 'non-numbers fall back to 5')
+  const rounded = await api.saveSidebarPreferences({ sidebarView: { overflowThreshold: 7.6 } })
+  assert.equal(rounded.sidebarView.overflowThreshold, 8, 'fractional input rounds to an integer threshold')
+  assert.equal((await api.tree()).sidebarView.overflowThreshold, 8)
+
+  const rejected = await api.saveSidebarPreferences({ sidebarView: { overflowThreshold: 9, groupBy: 'bogus' } })
+  assert.equal(rejected.ok, false)
+  assert.equal((await api.tree()).sidebarView.overflowThreshold, 8, 'a rejected patch leaves the previous threshold intact')
+  const persisted = (await api.partitions()).v2.view.sidebarView.overflowThreshold
+  assert.equal(persisted, 8)
 })
 
 test('addParentGroup RPC inserts above an arbitrary-depth group without touching membership', async (t) => {

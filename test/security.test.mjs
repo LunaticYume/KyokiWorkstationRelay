@@ -120,6 +120,25 @@ test('LAN listening is opt-in and defaults to loopback when enabled', async (t) 
   assert.ok(onStatus.listening.port > 0)
 })
 
+test('turning the sync engine off stops active LAN listening and turning it back on restores it', async (t) => {
+  const { api, ctx } = await withPlugin(t, { enabled: true, listenEnabled: true, listen: { port: 0 } })
+  await ctx.startEffects()
+  const before = await api.status()
+  assert.equal(before.enabled, true)
+  assert.equal(before.listening.listening, true)
+  const off = await api.saveSettings({ enabled: false })
+  assert.equal(off.ok, true)
+  assert.equal(off.enabled, false)
+  assert.equal(off.listening.listening, false)
+  assert.equal(off.listening.error, 'disabled')
+  assert.equal((await api.status()).listening.listening, false)
+  const on = await api.saveSettings({ enabled: true })
+  assert.equal(on.ok, true)
+  assert.equal(on.enabled, true)
+  assert.equal(on.listening.listening, true)
+  assert.ok(on.listening.port > 0)
+})
+
 test('a device pair code needs no share or workspace at all', async (t) => {
   const { api } = await withPlugin(t, {})
   // No shares exist and no account service is present.

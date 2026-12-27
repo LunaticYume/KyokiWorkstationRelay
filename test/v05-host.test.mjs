@@ -20,10 +20,14 @@ async function withHost(t, { workspaces = [], config = {} } = {}) {
   })
   const mod = await import('../index.js')
   const provided = new Map()
+  const environmentIdOf = (entry, index) => entry.defaultEnvironmentId ?? `env-${entry.id ?? index}`
+  const directories = new Map(workspaces.map((entry, index) => [environmentIdOf(entry, index), entry.path]))
   const registry = {
     list: () => workspaces.map((entry, index) => ({
-      id: entry.id, path: entry.path, title: entry.title ?? `W${index}`, sessionIds: entry.sessionIds ?? [], status: () => 'ok',
+      id: entry.id, defaultEnvironmentId: environmentIdOf(entry, index), title: entry.title ?? `W${index}`,
+      sessionIds: entry.sessionIds ?? [], createdAt: null, updatedAt: null,
     })),
+    environments: { mainDirectory: (id) => directories.get(id) },
   }
   mod.apply({
     logger: quiet,

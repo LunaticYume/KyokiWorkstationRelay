@@ -11,10 +11,25 @@ window.__ModuleLoader__.load({
     const POLL_MS = 3000
     const SIDEBAR_PREF_KEY = 'kwr.sidebar.' + 'takeover.v6'
     const COLLAPSED_KEY = 'kwr.sidebar.collapsed'
-    // Sessions past this many in one workspace fold into a render-only bucket.
-    // K is fixed for now; if it should be user-adjustable it can move to viewOptions later.
-    const SESSION_OVERFLOW_THRESHOLD = 10
+    // Default sessions shown per workspace before the rest fold into a render-only bucket.
+    // The effective value lives in sidebarView.overflowThreshold (clamped to 3-50).
+    const SESSION_OVERFLOW_THRESHOLD = 5
+    const OVERFLOW_THRESHOLD_MIN = 3
+    const OVERFLOW_THRESHOLD_MAX = 50
     const OVERFLOW_EXPANDED_KEY = 'kwr.sidebar.overflowExpanded.v1'
+
+    function normalizeOverflowThreshold(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return SESSION_OVERFLOW_THRESHOLD
+      return Math.min(OVERFLOW_THRESHOLD_MAX, Math.max(OVERFLOW_THRESHOLD_MIN, Math.round(value)))
+    }
+
+    function parseOverflowThresholdInput(raw) {
+      if (typeof raw === 'number') return normalizeOverflowThreshold(raw)
+      const text = String(raw ?? '').trim()
+      if (text === '') return SESSION_OVERFLOW_THRESHOLD
+      const numeric = Number(text)
+      return normalizeOverflowThreshold(Number.isFinite(numeric) ? numeric : NaN)
+    }
 
     const ZH = {
       'panel.title': 'KyokiSynchronizationRatio',
@@ -29,7 +44,7 @@ window.__ModuleLoader__.load({
       'common.enabled': '已启用',
       'common.disabled': '已停用',
       'common.dismiss': '关闭',
-      'pref.localOnly': '已保存在本机界面；宿主未接受写入，其他设备可能看不到此布局变更。',
+      'pref.localOnly': '布局仅保存在本机；宿主未保存，其他设备可能看不到此变更。',
       'path.copy': '复制本机路径',
       'path.copied': '已复制工作区路径',
       'path.copyFailed': '无法复制路径，请手动选择复制',
@@ -42,12 +57,14 @@ window.__ModuleLoader__.load({
       'group.restoreWorkspaces': '恢复显示工作区',
       'group.hiddenBadge': '工作区已隐藏 · 仍会同步',
       'panel.hiddenTitle': '已隐藏的工作区组',
-      'panel.hiddenHint': '隐藏只影响侧栏显示，不会删除分组、停止文件或会话同步。可在下方恢复。',
+      'panel.hiddenHint': '隐藏仅影响侧栏显示，不删除分组，也不停止同步；可在下方恢复。',
       'panel.restore': '恢复显示',
       'panel.hiddenCount': '{count} 个工作区已隐藏',
       'panel.noHidden': '当前没有隐藏的工作区组',
       'panel.crashed': '这个面板遇到了意外错误，但侧栏与其他页面仍可用。',
       'panel.backOverview': '返回总览',
+      'panel.syncEngine': '同步引擎',
+      'panel.sidebarBeautify': '分组美化',
       'activity.running': '运行中',
       'activity.completed': '刚完成',
       'activity.minutes': '{count} 分钟前',
@@ -67,7 +84,7 @@ window.__ModuleLoader__.load({
       'pair.accountError': '读取 DeepSeek 账号状态失败',
       'pair.blockedTitle': '同账号校验暂不可用，未生成配对码',
       'pair.disableAndGenerate': '暂停同账号校验并生成配对码',
-      'pair.loginHint': '如需同账号指纹，请先在 DSH 登录 DeepSeek 账号，再返回刷新并重新开启校验。',
+      'pair.loginHint': '使用账号指纹前，请先在 DSH 登录 DeepSeek 账号，再刷新并重新开启校验。',
       'pair.fingerprintUnavailable': '账号指纹不可用',
       'pair.fingerprintPending': '正在读取账号指纹…',
       'pair.fingerprintCopy': '复制账号指纹',
@@ -79,7 +96,7 @@ window.__ModuleLoader__.load({
       'pair.listenerFailed': '局域网监听失败',
       'pair.refreshStatus': '刷新配对状态',
       'status.listen': '监听',
-      'status.insecure': '对等服务当前为明文 HTTP，仅限可信局域网；跨网请配置 TLS 或改用 WebDAV/SFTP。',
+      'status.insecure': '对等服务为明文 HTTP，仅限可信局域网；跨网请用 TLS 或 WebDAV/SFTP。',
       'status.shares': '共享',
       'status.peers': '端点',
       'status.queue': '排队',
@@ -97,7 +114,7 @@ window.__ModuleLoader__.load({
       'sessions.export': '导出到会话归档',
       'sessions.exporting': '导出中…',
       'sessions.refresh': '刷新会话列表',
-      'sessions.emptyArchived': '还没有归档会话。在下方本机会话里选一个已结束的会话导出。',
+      'sessions.emptyArchived': '暂无归档会话；在下方本机会话中选择已结束的会话导出。',
       'sessions.emptyLocal': '本机没有可读取的会话',
       'sessions.pickHint': '从左侧选择归档或本机会话查看操作。',
       'sessions.revision': '归档修订',
@@ -138,7 +155,7 @@ window.__ModuleLoader__.load({
       'group.offline': 'homepage 当前离线，分组来自上次保存的快照',
       'tree.manualShares': '手动登记的共享',
       'tree.overview': '概览',
-      'tree.empty': '还没有内容。先登记一个共享目录，或配对一台设备。',
+      'tree.empty': '暂无内容；先登记共享目录或配对设备。',
       'tree.addPeer': '配对 / 添加端点',
       'tree.register': '登记共享',
       'group.ungrouped': '未分组',
@@ -182,13 +199,15 @@ window.__ModuleLoader__.load({
       'detail.title.peer': '端点详情',
       'detail.title.dir': '目录规则',
       'detail.title.group': '分区',
-      'detail.overview.hint': '在左侧树里选择一个节点查看详情与操作。',
+      'detail.overview.hint': '从左侧树选择节点，查看详情与操作。',
+      'detail.overflowThreshold': '每工作区直出会话数',
+      'detail.overflowThresholdRange': '3–50',
       'detail.peers': '同步到这些端点',
       'detail.direction': '方向',
       'detail.enabled': '启用',
       'detail.label': '名称',
       'banner.conflicts': '个冲突待裁决',
-      'banner.mappings': '个共享待映射',
+      'banner.mappings': '待映射共享',
       'conflicts.local': '保留本地',
       'conflicts.remote': '采用远端',
       'conflicts.both': '两份都留',
@@ -219,14 +238,14 @@ window.__ModuleLoader__.load({
       'pair.noShares': '还没有共享。请先在工作区里登记一个共享。',
       'pair.ownFingerprint': '本机账号指纹',
       'pair.peerFingerprint': '对端账号指纹',
-      'pair.fingerprintHint': '双方登录同一 DeepSeek 账号时，指纹用于核对身份；账号 ID 不会离开设备。',
-      'pair.deviceOnly': '配对只匹配设备，不绑定任何工作区或共享。配对完成后，再到共享 / 端点里决定哪些目录同步。',
+      'pair.fingerprintHint': '同一 DeepSeek 账号下，指纹用于核对身份；账号 ID 不会离开本机。',
+      'pair.deviceOnly': '配对只针对设备，不绑定工作区或共享；配对后再选择同步目录。',
       'pair.verifyTitle': '同账号校验（可选）',
-      'pair.verifyDesc': '开启后只允许登录同一 DeepSeek 账号的设备与配对。直接复用你已在 DSH 登录的账号，无需再次登录。',
+      'pair.verifyDesc': '仅允许同一 DeepSeek 账号的设备配对，直接复用 DSH 登录状态。',
       'pair.accountSignedIn': '已登录 DeepSeek 账号',
       'pair.accountSignedOut': '当前 DSH 未检测到 DeepSeek 账号登录（设备配对仍可用）',
       'pair.accountUnavailable': '此宿主无法检测 DeepSeek 账号状态（同账号校验不可用）',
-      'pair.listenOff': '局域网接受连接尚未开启（默认关闭）。开启后其它设备才能用配对码连接本机。',
+      'pair.listenOff': '局域网监听未开启（默认关闭）；开启后其他设备才能用配对码连接。',
       'pair.enableListen': '开启局域网配对',
       'status.accountSignedIn': 'DeepSeek 已登录',
       'group.addSub': '添加子分组',
@@ -244,8 +263,8 @@ window.__ModuleLoader__.load({
       'sidebar.more': '更多选项',
       'sidebar.loading': '加载中…',
       'sidebar.loadingGroups': '正在载入分组…',
-      'sidebar.groupUnavailable': '分组暂时不可用，当前按未分组显示。',
-      'sidebar.groupStale': '分组同步暂时中断，当前显示上次保存的分组。',
+      'sidebar.groupUnavailable': '分组暂不可用，当前按未分组显示。',
+      'sidebar.groupStale': '分组同步中断，当前显示上次保存的分组。',
       'sidebar.retry': '重试',
       'sidebar.showArchived': '显示已归档会话',
       'sidebar.useNative': '恢复原生侧边栏',
@@ -342,7 +361,7 @@ window.__ModuleLoader__.load({
       'group.moved': '分组已移动',
       'group.registerShare': '登记为共享',
       'group.registerOverlap': '候选目录与现有共享重叠，请先处理已有共享登记。',
-      'group.deleteDetail': '删除该分组？其子组会提升到上一层，直属工作区变为未分组，共享只解绑不删除目录。',
+      'group.deleteDetail': '删除此分组？子组上移，直属工作区变为未分组，共享只解绑不删目录。',
       'group.actions': '分组操作',
       'group.noParents': '没有其他可用的父分组',
       'group.pickerLabel': '选择逻辑分组',
@@ -368,7 +387,7 @@ window.__ModuleLoader__.load({
       'parent.addedGroup': '已添加父逻辑分组',
       'parent.addedWorkspace': '已添加父工作区',
       'parent.workspaceExists': '上一级目录已经是工作区',
-      'parent.workspacePartial': '父目录已登记为工作区，但归入原子分组失败，可在管理面板手动归入',
+      'parent.workspacePartial': '父目录已登记为工作区，但归组失败；请在管理面板手动归入。',
       'parent.noParentPath': '上一级已经是根目录，无法再添加父工作区',
       'parent.createFailed': '无法添加父工作区',
       'drag.hintWorkspace': '长按拖动工作区到分组可快速归入',
@@ -397,10 +416,10 @@ window.__ModuleLoader__.load({
       'scope.all': '同步工作区内全部会话',
       'scope.selected': '部分同步（选择会话）',
       'scope.saveSelected': '保存所选会话',
-      'scope.unavailable': '仅具体工作区登记的共享可启用会话同步；组级共享或非 LAN 端点仍只同步文件。',
+      'scope.unavailable': '会话同步仅适用于绑定具体工作区的 LAN 共享；组级共享或非 LAN 端点只同步文件。',
       'scope.noSessions': '该工作区还没有会话',
       'scope.live': '运行中，结束后自动同步',
-      'scope.note': '首次同步会自动在对端新建 DSH 会话并保留归档；后续更新只进归档，分叉需手动决定。',
+      'scope.note': '首次同步会在对端新建 DSH 会话并归档；后续更新仅入归档，分叉需手动选择。',
       'scope.status': '会话同步状态',
       'mapping.title': '同步映射',
       'mapping.groups': '对端逻辑分组 → 本机分组',
@@ -417,7 +436,7 @@ window.__ModuleLoader__.load({
       'mapping.linked': '已映射',
       'mapping.pending': '待确认',
       'mapping.none': '尚无对端映射数据；同步一次后出现。',
-      'mapping.noLeak': '绝对物理路径只保存在本机；对端只看到相对目录与实际叶子名。',
+      'mapping.noLeak': '绝对路径仅保留在本机；对端只看到相对目录和实际叶子名。',
     }
     const EN = {
       'panel.title': 'KyokiSynchronizationRatio',
@@ -432,7 +451,7 @@ window.__ModuleLoader__.load({
       'common.enabled': 'Enabled',
       'common.disabled': 'Disabled',
       'common.dismiss': 'Dismiss',
-      'pref.localOnly': 'Saved in this browser; the host did not accept the write, so other devices may not see this layout change.',
+      'pref.localOnly': 'Saved in this browser only; host save failed, so other devices may miss this change.',
       'path.copy': 'Copy local path',
       'path.copied': 'Workspace path copied',
       'path.copyFailed': 'Could not copy the path; select the text to copy it manually',
@@ -445,12 +464,14 @@ window.__ModuleLoader__.load({
       'group.restoreWorkspaces': 'Restore workspaces',
       'group.hiddenBadge': 'Workspaces hidden · still syncing',
       'panel.hiddenTitle': 'Hidden workspace groups',
-      'panel.hiddenHint': 'Hiding only affects the sidebar; groups, files and session sync stay intact. Restore them below.',
+      'panel.hiddenHint': 'Hiding only changes the sidebar; groups and sync stay intact. Restore them below.',
       'panel.restore': 'Restore',
       'panel.hiddenCount': '{count} workspaces hidden',
       'panel.noHidden': 'No hidden workspace groups',
       'panel.crashed': 'This panel hit an unexpected error. The sidebar and other pages remain available.',
       'panel.backOverview': 'Back to overview',
+      'panel.syncEngine': 'Sync engine',
+      'panel.sidebarBeautify': 'Grouped sidebar',
       'activity.running': 'Running',
       'activity.completed': 'Just completed',
       'activity.minutes': '{count} min ago',
@@ -470,7 +491,7 @@ window.__ModuleLoader__.load({
       'pair.accountError': 'Reading DeepSeek account status failed',
       'pair.blockedTitle': 'Same-account verification is unavailable; no code was created',
       'pair.disableAndGenerate': 'Pause same-account verification and create a code',
-      'pair.loginHint': 'To use an account fingerprint, sign in to DeepSeek in DSH, then refresh and enable verification again.',
+      'pair.loginHint': 'Sign in to DeepSeek in DSH, refresh, then enable verification to use account fingerprints.',
       'pair.fingerprintUnavailable': 'Account fingerprint unavailable',
       'pair.fingerprintPending': 'Reading account fingerprint…',
       'pair.fingerprintCopy': 'Copy account fingerprint',
@@ -482,7 +503,7 @@ window.__ModuleLoader__.load({
       'pair.listenerFailed': 'LAN listener failed',
       'pair.refreshStatus': 'Refresh pairing status',
       'status.listen': 'Listening',
-      'status.insecure': 'The peer service is plain HTTP. Use it only on a trusted LAN; configure TLS or use WebDAV/SFTP elsewhere.',
+      'status.insecure': 'Peers use plain HTTP on trusted LANs only; use TLS or WebDAV/SFTP across networks.',
       'status.shares': 'Shares',
       'status.peers': 'Peers',
       'status.queue': 'Queued',
@@ -500,7 +521,7 @@ window.__ModuleLoader__.load({
       'sessions.export': 'Export to session archive',
       'sessions.exporting': 'Exporting…',
       'sessions.refresh': 'Refresh sessions',
-      'sessions.emptyArchived': 'No archived sessions yet. Export an ended session from the local list below.',
+      'sessions.emptyArchived': 'No archived sessions. Export an ended local session from the list below.',
       'sessions.emptyLocal': 'No readable local sessions',
       'sessions.pickHint': 'Choose an archived or local session on the left to see its actions.',
       'sessions.revision': 'Archive revision',
@@ -541,7 +562,7 @@ window.__ModuleLoader__.load({
       'group.offline': 'homepage is offline; showing the last saved snapshot',
       'tree.manualShares': 'Manually registered shares',
       'tree.overview': 'Overview',
-      'tree.empty': 'Nothing here yet. Register a shared folder, or pair a device.',
+      'tree.empty': 'Nothing yet. Register a shared folder or pair a device.',
       'tree.addPeer': 'Pair / add endpoint',
       'tree.register': 'Register share',
       'group.ungrouped': 'Ungrouped',
@@ -585,13 +606,15 @@ window.__ModuleLoader__.load({
       'detail.title.peer': 'Peer details',
       'detail.title.dir': 'Folder rules',
       'detail.title.group': 'Partition',
-      'detail.overview.hint': 'Pick a node in the tree on the left to see details and actions.',
+      'detail.overview.hint': 'Select a node on the left to view details and actions.',
+      'detail.overflowThreshold': 'Sessions shown per workspace',
+      'detail.overflowThresholdRange': '3–50',
       'detail.peers': 'Sync with these peers',
       'detail.direction': 'Direction',
       'detail.enabled': 'Enabled',
       'detail.label': 'Label',
       'banner.conflicts': 'conflicts need a decision',
-      'banner.mappings': 'shares need a folder mapping',
+      'banner.mappings': 'unmapped shares',
       'conflicts.local': 'Keep local',
       'conflicts.remote': 'Take remote',
       'conflicts.both': 'Keep both',
@@ -622,14 +645,14 @@ window.__ModuleLoader__.load({
       'pair.noShares': 'No shares yet. Register one from a workspace first.',
       'pair.ownFingerprint': 'This device account fingerprint',
       'pair.peerFingerprint': 'Peer account fingerprint',
-      'pair.fingerprintHint': 'When both devices use the same DeepSeek account, fingerprints verify identity without sending the account ID.',
-      'pair.deviceOnly': 'Pairing matches devices only — no workspace or share is bound. After pairing, choose which folders sync in Shares / Peers.',
+      'pair.fingerprintHint': 'Same-account devices compare fingerprints to verify identity; account IDs stay local.',
+      'pair.deviceOnly': 'Pairing applies to devices only; choose sync folders in Shares / Peers afterward.',
       'pair.verifyTitle': 'Same-account check (optional)',
-      'pair.verifyDesc': 'When on, only devices signed in to the same DeepSeek account may pair. It reuses the account already signed in to DSH; there is no second login.',
+      'pair.verifyDesc': 'Only devices signed in to the same DeepSeek account may pair; reuses your DSH sign-in.',
       'pair.accountSignedIn': 'Signed in to DeepSeek',
       'pair.accountSignedOut': 'DSH does not report a signed-in DeepSeek account (device pairing still works)',
       'pair.accountUnavailable': 'This host cannot inspect DeepSeek account state (same-account check unavailable)',
-      'pair.listenOff': 'LAN listening is off by default. Turn it on so another device can reach this one with the pairing code.',
+      'pair.listenOff': 'LAN listening is off by default; turn it on to let another device connect by pairing code.',
       'pair.enableListen': 'Enable LAN pairing',
       'status.accountSignedIn': 'DeepSeek signed in',
       'group.addSub': 'Add subgroup',
@@ -647,8 +670,8 @@ window.__ModuleLoader__.load({
       'sidebar.more': 'More options',
       'sidebar.loading': 'Loading…',
       'sidebar.loadingGroups': 'Loading groups…',
-      'sidebar.groupUnavailable': 'Groups are temporarily unavailable; workspaces are shown ungrouped.',
-      'sidebar.groupStale': 'Group sync is temporarily unavailable; showing the last saved groups.',
+      'sidebar.groupUnavailable': 'Groups are unavailable; showing workspaces ungrouped.',
+      'sidebar.groupStale': 'Group sync is interrupted; showing the last saved groups.',
       'sidebar.retry': 'Retry',
       'sidebar.showArchived': 'Show archived sessions',
       'sidebar.useNative': 'Restore native sidebar',
@@ -745,7 +768,7 @@ window.__ModuleLoader__.load({
       'group.moved': 'Group moved',
       'group.registerShare': 'Register as share',
       'group.registerOverlap': 'The candidate folder overlaps an existing share. Resolve that share registration first.',
-      'group.deleteDetail': 'Delete this group? Child groups move up one level, direct workspaces become ungrouped, and shares are only unbound; folders are kept.',
+      'group.deleteDetail': 'Delete this group? Child groups move up, workspaces become ungrouped, shares unbound; folders stay.',
       'group.actions': 'Group actions',
       'group.noParents': 'No other parent group is available',
       'group.pickerLabel': 'Choose a logical group',
@@ -771,7 +794,7 @@ window.__ModuleLoader__.load({
       'parent.addedGroup': 'Parent group added',
       'parent.addedWorkspace': 'Parent workspace added',
       'parent.workspaceExists': 'The parent folder is already a workspace',
-      'parent.workspacePartial': 'The parent folder is registered as a workspace, but assigning its logical group failed. Assign it manually in the management panel.',
+      'parent.workspacePartial': 'The parent folder is now a workspace, but grouping failed; assign its group in the management panel.',
       'parent.noParentPath': 'The parent is already a filesystem root; no parent workspace can be added',
       'parent.createFailed': 'Could not add the parent workspace',
       'drag.hintWorkspace': 'Long-press a workspace and drag it onto a group to move it',
@@ -800,10 +823,10 @@ window.__ModuleLoader__.load({
       'scope.all': 'Sync all sessions in this workspace',
       'scope.selected': 'Partial sync (choose sessions)',
       'scope.saveSelected': 'Save selected sessions',
-      'scope.unavailable': 'Session sync is available only for a share bound to a specific workspace over LAN; group-level shares stay files-only.',
+      'scope.unavailable': 'Session sync needs a LAN share bound to one workspace; group shares and other transports sync files only.',
       'scope.noSessions': 'This workspace has no sessions yet',
       'scope.live': 'Running; will sync after it finishes',
-      'scope.note': 'The first sync creates a new DSH session on the peer and keeps an archive; later updates stay in the archive and divergences require an explicit choice.',
+      'scope.note': 'First sync creates and archives a peer DSH session; later updates only archive, and forks need a choice.',
       'scope.status': 'Session sync status',
       'mapping.title': 'Sync mappings',
       'mapping.groups': 'Remote logical group → local group',
@@ -820,7 +843,7 @@ window.__ModuleLoader__.load({
       'mapping.linked': 'Linked',
       'mapping.pending': 'Pending',
       'mapping.none': 'No peer mapping offers yet; they appear after a metadata sync.',
-      'mapping.noLeak': 'Absolute physical paths stay local; peers only see the relative directory and real leaf name.',
+      'mapping.noLeak': 'Absolute paths stay local; peers only see relative directories and real leaf names.',
     }
 
     // ------------------------------------------------------------------ rpc
@@ -881,6 +904,7 @@ window.__ModuleLoader__.load({
 .kwr-title{font-size:17px;font-weight:650;margin:0}
 .kwr-chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center}
 .kwr-chip{padding:2px 9px;border-radius:999px;font-size:11px;background:var(--dsw-alias-bg-layer-2,rgba(255,255,255,.07));color:var(--dsw-alias-label-secondary,#9aa4b2);border:0.5px solid var(--dsw-alias-border-l2,rgba(255,255,255,.12));white-space:nowrap}
+.kwr-switch-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 9px}
 .kwr-chip--ok{color:var(--dsw-alias-state-success-primary,#2ea043)}
 .kwr-chip--warn{color:var(--dsw-alias-state-warn-primary,#d29922)}
 .kwr-layout{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:14px;align-items:start}
@@ -924,6 +948,9 @@ window.__ModuleLoader__.load({
 .kwr-select,.kwr-input{border:1px solid var(--dsw-alias-border-l2,rgba(255,255,255,.14));background:var(--dsw-alias-bg-layer-2,rgba(255,255,255,.06));color:var(--dsw-alias-label-primary,#e6e6e6);border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}
 .kwr-input{flex:1;min-width:160px}
 .kwr-select:focus-visible,.kwr-input:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#3b6fe0));outline-offset:-1px}
+.kwr-threshold-control{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.kwr-threshold-step{width:26px;padding:3px 0;text-align:center}
+.kwr-threshold-input{flex:none;width:54px;min-width:0;text-align:center;padding:3px 4px}
 .kwr-switch{position:relative;width:32px;height:18px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2,rgba(255,255,255,.16));background:var(--dsw-alias-bg-layer-2,rgba(255,255,255,.14));cursor:pointer;padding:0;flex:none}
 .kwr-switch::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--dsw-alias-label-secondary,#9aa4b2);transition:left .15s,background .15s}
 .kwr-switch:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#3b6fe0));outline-offset:2px}
@@ -1185,7 +1212,11 @@ window.__ModuleLoader__.load({
     }
 
     function isWorkspaceArchiveActiveError(error) {
-      return Boolean(error && (error.name === 'WorkspaceArchiveError' || error.code === 'workspace/sessions-active'))
+      return Boolean(error && (
+        error.name === 'WorkspaceArchiveError'
+        || error.name === 'WorkspaceActiveSessionsError'
+        || error.code === 'workspace/sessions-active'
+      ))
     }
 
     function pathBaseName(value) {
@@ -1687,6 +1718,7 @@ window.__ModuleLoader__.load({
         groupBy: ['workspace', 'workspace-tree', 'flat'].includes(source.groupBy) ? source.groupBy : 'workspace',
         orderBy: source.orderBy === 'manual' ? 'manual' : 'updated',
         archivedFilter: ['default', 'show', 'only'].includes(source.archivedFilter) ? source.archivedFilter : 'default',
+        overflowThreshold: normalizeOverflowThreshold(source.overflowThreshold),
       }
     }
 
@@ -1901,6 +1933,68 @@ window.__ModuleLoader__.load({
         disabled: Boolean(disabled),
         onClick: (event) => { event.stopPropagation(); onToggle(!on) },
       })
+    }
+
+    function OverflowThresholdControl({ value, disabled, onCommit }) {
+      const current = normalizeOverflowThreshold(value)
+      const [draft, setDraft] = useState(String(current))
+      const [saving, setSaving] = useState(false)
+      const lock = useRef(false)
+      useEffect(() => { setDraft(String(current)) }, [current])
+      const busy = Boolean(disabled || saving)
+      const parsed = parseOverflowThresholdInput(draft)
+
+      const apply = async (next) => {
+        if (lock.current || disabled) return
+        setDraft(String(next))
+        if (next === current) return
+        lock.current = true
+        setSaving(true)
+        try {
+          const ok = await onCommit(next)
+          setDraft(String(ok ? next : current))
+        } catch {
+          setDraft(String(current))
+        } finally {
+          lock.current = false
+          setSaving(false)
+        }
+      }
+      const bump = (delta) => apply(normalizeOverflowThreshold(parsed + delta))
+
+      return h('div', { className: 'kwr-threshold-control', role: 'group', 'aria-label': t('detail.overflowThreshold') },
+        h('span', { className: 'kwr-muted' }, t('detail.overflowThreshold')),
+        h('button', {
+          type: 'button', className: 'kwr-btn kwr-threshold-step', title: '−1',
+          'aria-label': `${t('detail.overflowThreshold')} − 1`,
+          disabled: busy || parsed <= OVERFLOW_THRESHOLD_MIN,
+          onClick: () => bump(-1),
+        }, '−'),
+        h('input', {
+          type: 'number', className: 'kwr-input kwr-threshold-input',
+          min: OVERFLOW_THRESHOLD_MIN, max: OVERFLOW_THRESHOLD_MAX, step: 1,
+          value: draft, disabled: busy, 'aria-label': t('detail.overflowThreshold'),
+          onChange: (event) => setDraft(event.target.value),
+          onBlur: (event) => {
+            const parent = event.currentTarget.parentElement
+            if (parent && event.relatedTarget && parent.contains(event.relatedTarget)) return
+            apply(parseOverflowThresholdInput(event.target.value))
+          },
+          onKeyDown: (event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            if (typeof event.currentTarget.blur === 'function') event.currentTarget.blur()
+            else apply(parseOverflowThresholdInput(event.currentTarget.value))
+          },
+        }),
+        h('button', {
+          type: 'button', className: 'kwr-btn kwr-threshold-step', title: '+1',
+          'aria-label': `${t('detail.overflowThreshold')} + 1`,
+          disabled: busy || parsed >= OVERFLOW_THRESHOLD_MAX,
+          onClick: () => bump(1),
+        }, '+'),
+        h('span', { className: 'kwr-muted kwr-threshold-range' }, t('detail.overflowThresholdRange')),
+      )
     }
 
     function Alert({ tone, text, onDismiss }) {
@@ -2843,12 +2937,18 @@ window.__ModuleLoader__.load({
       }
       const archiveAllWorkspaceSessions = async (workspace) => {
         closeMenu(true)
-        if (!uiWorkspaceService || typeof uiWorkspaceService.archiveAllSessions !== 'function') {
+        if (typeof remote !== 'function' || typeof rpcCall !== 'function') {
           showError(new Error(t('sidebar.archiveAllUnavailable'))); return
         }
         await runAction('archive-all:' + workspace.workspaceId, async () => {
-          const archived = await uiWorkspaceService.archiveAllSessions(workspace.workspaceId)
-          return { ok: true, archivedCount: Array.isArray(archived) ? archived.length : null }
+          const archived = await remote('archiveAllSessions', { options: { workspaceId: workspace.workspaceId } })
+          if (!archived || archived.ok !== true) {
+            const error = new Error((archived && archived.error) || t('error.generic'))
+            if (archived && archived.code) error.code = archived.code
+            if (archived && archived.name) error.name = archived.name
+            throw error
+          }
+          return { ok: true, archivedCount: Array.isArray(archived.sessionIds) ? archived.sessionIds.length : null }
         }, (result) => result && Number.isFinite(result.archivedCount)
           ? `${t('sidebar.archiveAllDone')} · ${result.archivedCount}` : t('sidebar.archiveAllDone'),
         (error) => isWorkspaceArchiveActiveError(error) ? t('sidebar.archiveAllActive') : null)
@@ -3302,8 +3402,8 @@ window.__ModuleLoader__.load({
         const menuOpen = Boolean(menu && menu.kind === 'workspace' && menu.wsId === node.id)
         const childWorkspaces = Array.isArray(node.children) ? node.children : []
         const hasContent = node.sessions.length > 0 || childWorkspaces.length > 0
-        const visible = node.sessions.slice(0, SESSION_OVERFLOW_THRESHOLD)
-        const rest = node.sessions.slice(SESSION_OVERFLOW_THRESHOLD)
+        const visible = node.sessions.slice(0, sidebarView.overflowThreshold)
+        const rest = node.sessions.slice(sidebarView.overflowThreshold)
         return h('div', { key: node.key, role: 'none' }, [
           h('div', {
             key: 'row', className: 'kwr-sb-row kwr-sb-workspace-row', role: 'treeitem', 'aria-level': depth + 1,
@@ -3767,7 +3867,7 @@ window.__ModuleLoader__.load({
         const archivedIds = new Set(Array.isArray(workspaceSnap?.archivedSessionIds) ? workspaceSnap.archivedSessionIds : [])
         const memberIds = Array.isArray(workspace.sessionIds) ? workspace.sessionIds : []
         const allArchived = memberIds.length === 0 || memberIds.every((id) => archivedIds.has(id))
-        const canArchiveAll = Boolean(uiWorkspaceService && typeof uiWorkspaceService.archiveAllSessions === 'function')
+        const canArchiveAll = typeof remote === 'function' && typeof rpcCall === 'function'
         const canReveal = Boolean(desktopFilesService && typeof desktopFilesService.open === 'function' && workspace.path)
         const onMenuEscape = () => {
           const current = menuRef.current
@@ -4653,6 +4753,8 @@ window.__ModuleLoader__.load({
       const [pairingOpen, setPairingOpen] = useState(false)
       const [archiveOpen, setArchiveOpen] = useState(false)
       const [sidebarOn, setSidebarOn] = useState(() => (sidebarPref ? sidebarPref.get() : true))
+      const [syncEnabled, setSyncEnabled] = useState(true)
+      const [syncBusy, setSyncBusy] = useState(false)
       const [actionError, setActionError] = useState(null)
       const [actionNotice, setActionNotice] = useState(null)
       const [busy, setBusy] = useState(false)
@@ -4672,6 +4774,10 @@ window.__ModuleLoader__.load({
         setSidebarOn(sidebarPref.get())
         return sidebarPref.subscribe((value) => { if (alive.current) setSidebarOn(value) })
       }, [sidebarPref])
+      const treeEnabled = relay.tree && typeof relay.tree.enabled === 'boolean' ? relay.tree.enabled : null
+      useEffect(() => {
+        if (typeof treeEnabled === 'boolean') setSyncEnabled(treeEnabled)
+      }, [treeEnabled])
 
       const notify = useCallback((text) => setActionNotice(text), [])
 
@@ -4690,6 +4796,39 @@ window.__ModuleLoader__.load({
           return false
         }).finally(() => { if (alive.current) setBusy(false) })
       }, [store])
+
+      const toggleSync = useCallback(async (next) => {
+        if (syncBusy) return
+        const previous = syncEnabled
+        setSyncEnabled(next)
+        setSyncBusy(true)
+        setActionError(null)
+        try {
+          const value = await remote('saveSettings', { patch: { enabled: next } })
+          if (!value || value.ok === false) throw new Error((value && value.error) || t('error.generic'))
+          setSyncEnabled(typeof value.enabled === 'boolean' ? value.enabled : next)
+          await store.refresh()
+        } catch (error) {
+          setSyncEnabled(previous)
+          setActionError(describeError(error))
+        } finally {
+          setSyncBusy(false)
+        }
+      }, [syncBusy, syncEnabled, store])
+
+      const updateSidebarView = async (patch) => {
+        const previous = localPrefs.sidebarView
+        setLocalPrefs({ sidebarView: { ...previous, ...patch } })
+        try {
+          const value = await remote('saveSidebarPreferences', { options: { sidebarView: patch } })
+          if (!value || value.ok === false) throw new Error((value && value.error) || t('error.generic'))
+          return true
+        } catch (error) {
+          setLocalPrefs({ sidebarView: previous })
+          setActionError(describeError(error))
+          return false
+        }
+      }
 
       const fetchDirs = useCallback((shareId, dir) => {
         const key = shareId + '::' + dir
@@ -4790,6 +4929,7 @@ window.__ModuleLoader__.load({
       }, [visible, activeKey, toggleExpand])
 
       const tree = data.tree
+      const sidebarView = normalizeSidebarView({ ...(tree && tree.sidebarView ? tree.sidebarView : {}), ...localPrefs.sidebarView })
       const counts = tree?.counts
       const status = tree
 
@@ -4972,7 +5112,12 @@ window.__ModuleLoader__.load({
               counts && h('span', { className: 'kwr-chip' }, `${t('status.conflicts')} ${counts.conflicts}`)),
             h('div', { className: 'kwr-detail-row' },
               h('button', { type: 'button', className: 'kwr-btn kwr-btn--primary', onClick: () => setPairingOpen(true) }, t('tree.addPeer')),
-              h('button', { type: 'button', className: 'kwr-btn', disabled: busy, onClick: () => run(() => remote('syncNow', { options: {} }), (value) => syncOutcomeNotice(value, null).text) }, t('share.syncNow'))),
+              h('button', { type: 'button', className: 'kwr-btn', disabled: busy, onClick: () => run(() => remote('syncNow', { options: {} }), (value) => syncOutcomeNotice(value, null).text) }, t('share.syncNow')),
+              h(OverflowThresholdControl, {
+                value: sidebarView.overflowThreshold,
+                disabled: Boolean(busy),
+                onCommit: (next) => updateSidebarView({ overflowThreshold: next }),
+              })),
             h('div', { className: 'kwr-muted' }, t('detail.overview.hint')))
         }
         const node = selection.item.node
@@ -5126,6 +5271,12 @@ window.__ModuleLoader__.load({
             counts && counts.mappingsPending > 0 && h('span', { className: 'kwr-chip kwr-chip--warn' }, `${t('banner.mappings')} ${counts.mappingsPending}`),
             status && status.accountInfo?.signedIn && h('span', { className: 'kwr-chip kwr-chip--ok' },
               `${t('status.accountSignedIn')}${status.accountInfo.name ? ': ' + status.accountInfo.name : ''}`),
+            h('span', { key: 'sync-switch', className: 'kwr-chip kwr-switch-chip' },
+              h('span', null, t('panel.syncEngine')),
+              Switch({ on: syncEnabled, onToggle: toggleSync, label: t('panel.syncEngine'), disabled: syncBusy || !relay.tree })),
+            sidebarPref && h('span', { key: 'beautify-switch', className: 'kwr-chip kwr-switch-chip' },
+              h('span', null, t('panel.sidebarBeautify')),
+              Switch({ on: sidebarOn, onToggle: (next) => sidebarPref.set(next), label: t('panel.sidebarBeautify') })),
             h('button', { type: 'button', className: 'kwr-btn', onClick: load, disabled: busy }, t('common.refresh')),
             h('button', {
               type: 'button', className: 'kwr-btn' + (archiveOpen ? ' kwr-btn--primary' : ''),
@@ -5611,7 +5762,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'connection', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'remote', 'remote.desktopFiles'],
+      inject: ['slots', 'connection', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'remote', 'remote:desktopFiles'],
       apply(ctx) {
         const connection = ctx.connection
         rpcCall = connection && connection.rpc && typeof connection.rpc.call === 'function'
@@ -5627,8 +5778,8 @@ window.__ModuleLoader__.load({
         const sessionsService = service('sessions')
         const workspacesService = service('workspaces')
         const uiWorkspaceService = service('uiWorkspace')
-        const desktopFilesService = (ctx.remote && ctx.remote.desktopFiles) || service('remote.desktopFiles') || null
-        const sessionStatusService = service('uiSession.sessionStatus') || null
+        const desktopFilesService = (ctx.remote && ctx.remote.desktopFiles) || service('remote:desktopFiles') || null
+        const sessionStatusService = service('uiSession:sessionStatus') || null
         const relayStore = createRelayTreeStore()
 
         const locale = ctx.locale

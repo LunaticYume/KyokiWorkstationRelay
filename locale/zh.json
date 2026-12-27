@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "KyokiSynchronizationRatio",
-    "description": "在 DSH 设备间异步双向同步工作区：支持 LAN 配对、WebDAV、SFTP 与本地路径（含 WSL），带层级目录规则、冲突裁决与待映射共享。接管原生侧栏为可分组、排序、折叠、隐藏与拖拽的工作站视图，会话显示完整标题与最近活动色阶；会话归档支持只同步文件、全部或选定会话，并在确认映射后自动进入对端 DSH。启用后刷新并打开左侧“KyokiSynchronizationRatio”配对或添加端点，可随时恢复原生侧栏。注意：同步内容会到达你配置的对端或存储，请保留备份；默认排除 .git、node_modules 与 .env；LAN 直连未配置证书时为明文 HTTP，仅限可信网络。停用插件会停止同步与监听，保留分组与归档。安卓真机、真实 SSH 主机和部分自动会话流程尚未端到端实机验收。",
+    "description": "美化 DSH 分组侧栏，并在可信设备间异步同步工作区。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

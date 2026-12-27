@@ -145,6 +145,7 @@ test('title helper and sync notices match the sidebar contract', () => {
   assert.equal(sessionTooltipOf({ blank: true }, 'session-y', '新会话'), '新会话 · session-y')
   assert.equal(sessionTooltipOf({ blank: true, title: '重命名后的空会话' }, 'session-y', '新会话'), '重命名后的空会话 · session-y')
   assert.equal(isWorkspaceArchiveActiveError({ name: 'WorkspaceArchiveError' }), true)
+  assert.equal(isWorkspaceArchiveActiveError({ name: 'WorkspaceActiveSessionsError' }), true)
   assert.equal(isWorkspaceArchiveActiveError({ code: 'workspace/sessions-active' }), true)
   assert.equal(isWorkspaceArchiveActiveError(new Error('network down')), false)
   assert.equal(isWorkspaceArchiveActiveError(null), false)
@@ -315,7 +316,9 @@ test('sidebar view model supports Kyoki hierarchy plus official workspace, tree 
   const flat = buildSidebarViewModel({ ...input, sidebarView: { kyokiEnabled: false, groupBy: 'flat', orderBy: 'updated' } })
   assert.equal(flat.mode, 'flat')
   same(flat.model.allSessions.map((row) => row.id), ['sc', 'sp'], 'flat mode lists visible sessions globally')
-  same(normalizeSidebarView({ groupBy: 'bad', kyokiEnabled: 'no' }), { kyokiEnabled: true, groupBy: 'workspace', orderBy: 'updated', archivedFilter: 'default' })
+  same(normalizeSidebarView({ groupBy: 'bad', kyokiEnabled: 'no' }), {
+    kyokiEnabled: true, groupBy: 'workspace', orderBy: 'updated', archivedFilter: 'default', overflowThreshold: 5,
+  })
 })
 
 test('sidebar view ordering and archived filter are applied before manual or flat rendering', () => {
@@ -561,7 +564,7 @@ function fakeClientContext({ failSidebarRegistration = false } = {}) {
       if (key === 'sessions') return ctx.sessions
       if (key === 'workspaces') return ctx.workspaces
       if (key === 'uiWorkspace') return ctx.uiWorkspace
-      if (key === 'remote.desktopFiles') return ctx.remote.desktopFiles
+      if (key === 'remote:desktopFiles') return ctx.remote.desktopFiles
       return undefined
     },
   }
@@ -572,7 +575,10 @@ test('apply claims sidebar.workspaces below native priority and releases it when
   const { module } = loadClient()
   const harness = fakeClientContext()
   module.apply(harness.ctx)
-  same([...module.inject].sort(), ['connection', 'locale', 'remote', 'remote.desktopFiles', 'sessions', 'slots', 'uiWorkspace', 'workspaces'].sort())
+  same([...module.inject].sort(), ['connection', 'locale', 'remote', 'remote:desktopFiles', 'sessions', 'slots', 'uiWorkspace', 'workspaces'].sort())
+  assert.ok(CLIENT.includes("service('remote:desktopFiles')"), 'desktop files is resolved by its colon service key')
+  assert.ok(CLIENT.includes("service('uiSession:sessionStatus')"), 'session status is resolved by its colon service key')
+  assert.doesNotMatch(CLIENT, /service\('(?:remote|uiSession)\./, 'no dotted associated service key remains')
   const sidebar = harness.sidebarRegistration()
   assert.ok(sidebar, 'plugin occupant is registered')
   assert.equal(sidebar.options.priority, -10)
@@ -658,7 +664,13 @@ test('popup anchors carry live trigger tops while dead side-preview code is gone
 })
 
 test('archive-all gives active-session failures a directed notice and keeps the generic fallback', () => {
-  assert.match(CLIENT, /uiWorkspaceService\.archiveAllSessions\(workspace\.workspaceId\)/)
+  assert.match(CLIENT, /const archived = await remote\('archiveAllSessions', \{ options: \{ workspaceId: workspace\.workspaceId \} \}\)/)
+  assert.match(CLIENT, /if \(!archived \|\| archived\.ok !== true\) \{/)
+  assert.match(CLIENT, /if \(archived && archived\.code\) error\.code = archived\.code/)
+  assert.match(CLIENT, /if \(archived && archived\.name\) error\.name = archived\.name/)
+  assert.match(CLIENT, /const canArchiveAll = typeof remote === 'function' && typeof rpcCall === 'function'/)
+  assert.match(CLIENT, /if \(typeof remote !== 'function' \|\| typeof rpcCall !== 'function'\) \{/)
+  assert.doesNotMatch(CLIENT, /uiWorkspaceService\.archiveAllSessions/, 'the removed host uiWorkspace method is no longer referenced')
   assert.match(CLIENT, /const runAction = useCallback\(async \(key, action, successText, errorTextFor\) => \{/)
   assert.match(CLIENT, /const directed = typeof errorTextFor === 'function' \? errorTextFor\(error\) : null/)
   assert.match(CLIENT, /setNotice\(\{ tone: 'error', text: directed \|\| describeError\(error\) \}\)/)
@@ -671,7 +683,7 @@ test('workspace menu keeps native-equivalent actions, right-click binding and th
   assert.match(CLIENT, /key: 'reveal-workspace'[^\n]*t\('sidebar\.revealWorkspace'\)/)
   assert.match(CLIENT, /key: 'archive-all-sessions'[^\n]*t\('sidebar\.archiveAllSessions'\)/)
   assert.match(CLIENT, /const openWorkspaceFolder = [\s\S]*?desktopFilesService\.open\(\{ path \}\)/)
-  assert.match(CLIENT, /uiWorkspaceService\.archiveAllSessions\(workspace\.workspaceId\)/)
+  assert.match(CLIENT, /const archived = await remote\('archiveAllSessions', \{ options: \{ workspaceId: workspace\.workspaceId \} \}\)/)
   assert.match(CLIENT, /onContextMenu: \(event\) => openWorkspaceMenu\(node\.id, event\)/)
   assert.match(CLIENT, /key: 'native-sidebar'[^\n]*t\('sidebar\.useNative'\)/)
   assert.match(CLIENT, /const renderMoreMenu = \(\) => [\s\S]*?t\('sidebar\.useNative'\)/)
@@ -813,13 +825,13 @@ test('workspace overflow is render-only: the model keeps all sessions and search
   assert.equal(built.model.filtering, false, 'the unfiltered model stays complete')
 })
 
-test('workspace children split at K=10 and append one overflow bucket row only for the tail', () => {
+test('workspace children split at the sidebarView threshold (default K=5) and append one overflow bucket row only for the tail', () => {
   const slice = (from, to) => CLIENT.slice(CLIENT.indexOf(from), CLIENT.indexOf(to))
   const workspaceBlock = slice('const renderWorkspace = (node, depth) => {', 'const renderGroup = (group, depth) => {')
   const bucketBlock = slice('const renderBucket = (key, title, count, children, depth) => {', 'const renderSessionMenu = () => {')
-  assert.match(CLIENT, /const SESSION_OVERFLOW_THRESHOLD = 10\b/, 'K is ten and fixed for this round')
-  assert.match(workspaceBlock, /const visible = node\.sessions\.slice\(0, SESSION_OVERFLOW_THRESHOLD\)/, 'only the first K sessions render directly')
-  assert.match(workspaceBlock, /const rest = node\.sessions\.slice\(SESSION_OVERFLOW_THRESHOLD\)/, 'the tail is sliced for the overflow bucket')
+  assert.match(CLIENT, /const SESSION_OVERFLOW_THRESHOLD = 5\b/, 'the default K is five')
+  assert.match(workspaceBlock, /const visible = node\.sessions\.slice\(0, sidebarView\.overflowThreshold\)/, 'only the first K sessions render directly, using the effective sidebarView value')
+  assert.match(workspaceBlock, /const rest = node\.sessions\.slice\(sidebarView\.overflowThreshold\)/, 'the tail is sliced with the same sidebarView value')
   assert.ok(workspaceBlock.includes('...visible.map((row) => renderSession(row, depth + 1))'), 'visible rows keep the original depth')
   assert.ok(workspaceBlock.includes("renderBucket('bucket:overflow:' + node.id, t('sidebar.moreSessions', { count: rest.length }), rest.length,"), 'the overflow container uses the shared bucket renderer')
   assert.ok(workspaceBlock.includes('rest.length > 0 ? [renderBucket('), 'the bucket is appended only when a tail exists')
@@ -830,6 +842,49 @@ test('workspace children split at K=10 and append one overflow bucket row only f
   assert.ok(CLIENT.includes("'sidebar.moreSessions': '还有 {count} 个更早会话'"))
   assert.ok(CLIENT.includes("'sidebar.moreSessions': '{count} earlier sessions'"))
   assert.ok(CLIENT.includes("for (const row of filtered.allSessions || []) rows.push(renderSession(row, 0))"), 'flat mode remains the untouched full-list escape hatch')
+})
+
+test('overflowThreshold normalization defaults to 5, clamps 3-50 and falls back for non-numbers', () => {
+  const { module } = loadClient()
+  const { normalizeSidebarView } = module.__test
+  assert.equal(normalizeSidebarView({}).overflowThreshold, 5)
+  assert.equal(normalizeSidebarView({ overflowThreshold: 1 }).overflowThreshold, 3, 'below range clamps to 3')
+  assert.equal(normalizeSidebarView({ overflowThreshold: 51 }).overflowThreshold, 50, 'above range clamps to 50')
+  assert.equal(normalizeSidebarView({ overflowThreshold: '7' }).overflowThreshold, 5, 'non-number strings fall back to 5')
+  assert.equal(normalizeSidebarView({ overflowThreshold: NaN }).overflowThreshold, 5)
+  assert.equal(normalizeSidebarView({ overflowThreshold: 7.6 }).overflowThreshold, 8)
+  assert.equal(normalizeSidebarView({ overflowThreshold: 12 }).overflowThreshold, 12)
+})
+
+test('RelayPanel overview exposes a numeric overflowThreshold control with clamping and rollback', () => {
+  const controlStart = CLIENT.indexOf('function OverflowThresholdControl(')
+  const controlEnd = CLIENT.indexOf('function Alert(', controlStart)
+  const control = CLIENT.slice(controlStart, controlEnd)
+  assert.ok(controlStart > 0 && controlEnd > controlStart)
+  assert.ok(control.includes("type: 'number'"), 'the control is a number input')
+  assert.ok(control.includes('min: OVERFLOW_THRESHOLD_MIN') && control.includes('max: OVERFLOW_THRESHOLD_MAX') && control.includes('step: 1'))
+  assert.ok(control.includes("t('detail.overflowThreshold')") && control.includes("t('detail.overflowThresholdRange')"))
+  assert.ok(control.includes('parseOverflowThresholdInput'), 'typed values are normalized before saving')
+  assert.ok(control.includes("'aria-label': `${t('detail.overflowThreshold')} − 1`"))
+  assert.ok(control.includes("'aria-label': `${t('detail.overflowThreshold')} + 1`"))
+  assert.ok(control.includes('const ok = await onCommit(next)'))
+  assert.ok(control.includes('setDraft(String(ok ? next : current))'), 'a failed commit restores the prior displayed value')
+
+  const panelStart = CLIENT.indexOf('function RelayPanel(')
+  const panelEnd = CLIENT.indexOf('function SessionArchive(', panelStart)
+  const panel = CLIENT.slice(panelStart, panelEnd)
+  assert.ok(panel.includes('const updateSidebarView = async (patch) => {'))
+  assert.ok(panel.includes("const value = await remote('saveSidebarPreferences', { options: { sidebarView: patch } })"))
+  assert.ok(panel.includes('setLocalPrefs({ sidebarView: previous })'), 'a failed host save rolls the local override back')
+  assert.ok(panel.includes('setActionError(describeError(error))'), 'a failed host save shows a notice')
+  assert.ok(panel.includes('value: sidebarView.overflowThreshold'), 'the control reads the merged host + local value')
+  assert.ok(panel.includes('onCommit: (next) => updateSidebarView({ overflowThreshold: next })'), 'the control saves through the sidebarView pipeline')
+  assert.ok(panel.includes("h('h3', null, t('tree.overview'))"))
+  const zhCopy = CLIENT.slice(CLIENT.indexOf('const ZH = {'), CLIENT.indexOf('const EN = {'))
+  const enCopy = CLIENT.slice(CLIENT.indexOf('const EN = {'), CLIENT.indexOf('// ------------------------------------------------------------------ rpc'))
+  assert.ok(zhCopy.includes("'detail.overflowThreshold': '每工作区直出会话数'"))
+  assert.ok(enCopy.includes("'detail.overflowThreshold': 'Sessions shown per workspace'"))
+  assert.ok(zhCopy.includes("'detail.overflowThresholdRange': '3–50'") && enCopy.includes("'detail.overflowThresholdRange': '3–50'"))
 })
 
 test('overflow expansion state persists separately and keeps existing collapsed bucket keys compatible', () => {
@@ -895,4 +950,67 @@ test('container rows use a 16-tier amber ramp while session rows keep the blue r
   assert.ok(CLIENT.indexOf(edgeLine) > CLIENT.indexOf('.kwr-') && CLIENT.indexOf(':is(.kwr-') > CLIENT.indexOf('-row[data-recency="15"]{--kwr-rec-rgb:'), 'the overrides follow the base ramp in cascade order')
   assert.ok(CLIENT.includes('.kwr-sb-row[data-recency="0"]{--kwr-rec-rgb:38,112,255;--kwr-rec-a:0.520}'), 'the base blue rule is unchanged')
   assert.ok(CLIENT.includes("'--kwr-rec-edge'") === false, 'edge is still consumed only through the CSS variable')
+})
+
+test('homepage descriptions stay short and all nineteen panel copy keys remain in both locales', () => {
+  const zhMeta = JSON.parse(fs.readFileSync(new URL('../locale/zh.json', import.meta.url), 'utf8')).meta
+  const enMeta = JSON.parse(fs.readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8')).meta
+  for (const [lang, meta] of [['zh', zhMeta], ['en', enMeta]]) {
+    assert.equal(typeof meta.description, 'string')
+    assert.ok(meta.description.length <= 60, `${lang} meta.description is a short line (${meta.description.length} chars)`)
+    assert.equal(meta.description.includes('\n'), false, `${lang} meta.description has no hard line break`)
+    assert.ok(meta.title && meta.detail, `${lang} title and detail stay present`)
+  }
+
+  const zhStart = CLIENT.indexOf('const ZH = {')
+  const enStart = CLIENT.indexOf('const EN = {')
+  const rpcStart = CLIENT.indexOf('// ------------------------------------------------------------------ rpc', enStart)
+  const parseDict = (block) => {
+    const result = new Map()
+    for (const line of block.split('\n')) {
+      const match = line.match(/^\s*'([^']+)':\s*'(.*)',$/)
+      if (match) result.set(match[1], match[2])
+    }
+    return result
+  }
+  const zh = parseDict(CLIENT.slice(zhStart, enStart))
+  const en = parseDict(CLIENT.slice(enStart, rpcStart))
+  const keys = [
+    'panel.hiddenHint', 'status.insecure', 'detail.overview.hint', 'scope.note', 'scope.unavailable',
+    'pair.deviceOnly', 'pair.verifyDesc', 'pair.listenOff', 'pair.fingerprintHint', 'pair.loginHint',
+    'group.deleteDetail', 'parent.workspacePartial', 'mapping.noLeak', 'pref.localOnly',
+    'sidebar.groupUnavailable', 'sidebar.groupStale', 'sessions.emptyArchived', 'tree.empty', 'banner.mappings',
+  ]
+  for (const key of keys) {
+    assert.equal(zh.has(key), true, `${key} keeps its zh entry`)
+    assert.equal(en.has(key), true, `${key} keeps its en entry`)
+    assert.ok(zh.get(key).length > 0 && zh.get(key).length <= 48, `${key} zh copy is concise (${zh.get(key).length} chars)`)
+    assert.ok(en.get(key).length > 0 && en.get(key).length <= 110, `${key} en copy is concise (${en.get(key).length} chars)`)
+  }
+  for (const key of ['panel.syncEngine', 'panel.sidebarBeautify']) {
+    assert.ok(zh.has(key) && en.has(key), `${key} is translated in both locales`)
+  }
+  assert.equal(zh.get('panel.syncEngine'), '同步引擎')
+  assert.equal(zh.get('panel.sidebarBeautify'), '分组美化')
+  assert.equal(zh.get('banner.mappings'), '待映射共享')
+})
+
+test('RelayPanel header has independent sync-engine and grouped-sidebar switches with rollback', () => {
+  const start = CLIENT.indexOf('function RelayPanel(')
+  const end = CLIENT.indexOf('function SessionArchive(', start)
+  const panel = CLIENT.slice(start, end)
+  assert.ok(start > 0 && end > start)
+  assert.match(panel, /const \[syncEnabled, setSyncEnabled\] = useState\(true\)/)
+  assert.match(panel, /const \[syncBusy, setSyncBusy\] = useState\(false\)/)
+  assert.ok(panel.includes("const treeEnabled = relay.tree && typeof relay.tree.enabled === 'boolean' ? relay.tree.enabled : null"))
+  assert.ok(panel.includes("if (typeof treeEnabled === 'boolean') setSyncEnabled(treeEnabled)"))
+  assert.ok(panel.includes("const value = await remote('saveSettings', { patch: { enabled: next } })"))
+  assert.ok(panel.includes('setSyncEnabled(previous)'), 'a failed save rolls the sync switch back')
+  assert.ok(panel.includes('setActionError(describeError(error))'), 'a failed save reports the error')
+  assert.ok(panel.includes("Switch({ on: syncEnabled, onToggle: toggleSync, label: t('panel.syncEngine'), disabled: syncBusy || !relay.tree })"))
+  assert.ok(panel.includes("Switch({ on: sidebarOn, onToggle: (next) => sidebarPref.set(next), label: t('panel.sidebarBeautify') })"))
+  assert.equal((panel.match(/-switch-chip/g) || []).length, 2, 'exactly two independent switch chips are rendered in the header')
+  assert.match(CLIENT, /\.kwr-switch-chip\{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 9px\}/)
+  assert.ok(CLIENT.includes("'sidebar.useNative': '恢复原生侧边栏'"), 'native-sidebar button copy stays unchanged')
+  assert.ok(CLIENT.includes("'sidebar.enableGrouped': '启用分组侧边栏'"), 'grouped-sidebar button copy stays unchanged')
 })

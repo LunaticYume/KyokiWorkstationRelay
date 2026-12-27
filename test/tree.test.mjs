@@ -19,16 +19,18 @@ function fakeContext(services = {}) {
 }
 
 function workspaceRegistry(entries) {
+  const environmentIdOf = (entry, index) => entry.defaultEnvironmentId ?? `env-${entry.id ?? index}`
+  const directories = new Map(entries.map((entry, index) => [environmentIdOf(entry, index), entry.path]))
   return {
-    list: () => entries.map((entry) => ({
+    list: () => entries.map((entry, index) => ({
       id: entry.id,
-      path: entry.path,
+      defaultEnvironmentId: environmentIdOf(entry, index),
       title: entry.title,
       sessionIds: entry.sessionIds ?? [],
       createdAt: null,
       updatedAt: null,
-      status: () => 'ok',
     })),
+    environments: { mainDirectory: (id) => directories.get(id) },
   }
 }
 
@@ -170,7 +172,7 @@ test('the typert contribution exposes group, account and session endpoints', asy
   mod.apply(ctx, { enabled: false })
   const contribution = ctx.remoteContributions[0]
   const ids = contribution.invocations.map((invocation) => invocation.id)
-  for (const method of ['tree', 'shareDirs', 'setTreeRule', 'saveGroup', 'migrateLegacyGrouping', 'accountInfo', 'saveSettings', 'sessionList']) {
+  for (const method of ['tree', 'shareDirs', 'setTreeRule', 'saveGroup', 'migrateLegacyGrouping', 'accountInfo', 'saveSettings', 'sessionList', 'archiveAllSessions']) {
     assert.ok(ids.includes('@local/kyoki-workstation-relay#relay/' + method), method + ' exposed')
   }
   assert.equal(ids.some((id) => id.endsWith('/relay/importHomepage')), false, 'old homepage endpoint removed')

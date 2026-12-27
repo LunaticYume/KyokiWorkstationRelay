@@ -31,6 +31,9 @@ const NAMESPACE = 'relay'
 const VERSION = '0.9.11'
 const SHARE_MODES = ['send-receive', 'send-only', 'receive-only']
 const PEER_DIRECTIONS = ['both', 'send', 'receive', 'off']
+const DEFAULT_OVERFLOW_THRESHOLD = 5
+const OVERFLOW_THRESHOLD_MIN = 3
+const OVERFLOW_THRESHOLD_MAX = 50
 
 const schema = await loadSchema()
 
@@ -75,25 +78,45 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function serializeWorkspace(workspace) {
-  if (!workspace || typeof workspace !== 'object') return null
-  let status = 'ok'
+function normalizeOverflowThreshold(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_OVERFLOW_THRESHOLD
+  return Math.min(OVERFLOW_THRESHOLD_MAX, Math.max(OVERFLOW_THRESHOLD_MIN, Math.round(value)))
+}
+
+function workspaceDirectory(registry, workspace) {
   try {
-    if (typeof workspace.status === 'function') {
-      const reported = workspace.status()
-      if (reported && typeof reported.then === 'function') { reported.catch(() => {}); status = 'unknown' }
-      else if (typeof reported === 'string') status = reported
-    }
+    const environmentId = workspace && workspace.defaultEnvironmentId
+    if (typeof environmentId !== 'string' || environmentId === '') return ''
+    const directory = registry && registry.environments && typeof registry.environments.mainDirectory === 'function'
+      ? registry.environments.mainDirectory(environmentId)
+      : ''
+    return typeof directory === 'string' ? directory : ''
   } catch {
-    status = 'unknown'
+    return ''
   }
+}
+
+function workspaceStatus(directory) {
+  if (typeof directory !== 'string' || directory === '') return 'unknown'
+  try {
+    if (!fs.statSync(directory).isDirectory()) return 'unknown'
+    fs.accessSync(directory, fs.constants.R_OK)
+    return 'ok'
+  } catch {
+    return 'unknown'
+  }
+}
+
+function serializeWorkspace(workspace, registry) {
+  if (!workspace || typeof workspace !== 'object') return null
+  const directory = workspaceDirectory(registry, workspace)
   return {
     id: String(workspace.id ?? ''),
-    path: String(workspace.path ?? ''),
+    path: directory,
     title: String(workspace.title ?? ''),
     updatedAt: workspace.updatedAt ?? null,
     sessions: Array.isArray(workspace.sessionIds) ? workspace.sessionIds.length : 0,
-    status,
+    status: workspaceStatus(directory),
   }
 }
 
@@ -124,22 +147,25 @@ export function apply(ctx, config) {
     fs.renameSync(tmp, settingsFile)
   }
 
-  const readConfig = () => ({
-    enabled: config?.enabled !== false,
-    conflictPolicy: typeof config?.conflictPolicy === 'string' ? config.conflictPolicy : 'keep-both',
-    scanIntervalSeconds: Number.isFinite(config?.scanIntervalSeconds) ? config.scanIntervalSeconds : 30,
-    maxFileSizeMiB: Number.isFinite(config?.maxFileSizeMiB) ? config.maxFileSizeMiB : 512,
-    verifySameAccount: typeof readSettings().verifySameAccount === 'boolean' ? readSettings().verifySameAccount : config?.verifySameAccount === true,
-    accountMismatch: config?.accountMismatch === 'block' ? 'block' : 'warn',
-    listenEnabled: typeof readSettings().listenEnabled === 'boolean' ? readSettings().listenEnabled : config?.listenEnabled === true,
-    listen: {
-      host: typeof config?.listen?.host === 'string' && config.listen.host !== '' ? config.listen.host : '127.0.0.1',
-      port: Number.isFinite(config?.listen?.port) ? config.listen.port : 34455,
-      certPath: typeof config?.listen?.certPath === 'string' ? config.listen.certPath : '',
-      keyPath: typeof config?.listen?.keyPath === 'string' ? config.listen.keyPath : '',
-    },
-    discovery: config?.discovery !== false,
-  })
+  const readConfig = () => {
+    const settings = readSettings()
+    return {
+      enabled: typeof settings.enabled === 'boolean' ? settings.enabled : config?.enabled !== false,
+      conflictPolicy: typeof config?.conflictPolicy === 'string' ? config.conflictPolicy : 'keep-both',
+      scanIntervalSeconds: Number.isFinite(config?.scanIntervalSeconds) ? config.scanIntervalSeconds : 30,
+      maxFileSizeMiB: Number.isFinite(config?.maxFileSizeMiB) ? config.maxFileSizeMiB : 512,
+      verifySameAccount: typeof settings.verifySameAccount === 'boolean' ? settings.verifySameAccount : config?.verifySameAccount === true,
+      accountMismatch: config?.accountMismatch === 'block' ? 'block' : 'warn',
+      listenEnabled: typeof settings.listenEnabled === 'boolean' ? settings.listenEnabled : config?.listenEnabled === true,
+      listen: {
+        host: typeof config?.listen?.host === 'string' && config.listen.host !== '' ? config.listen.host : '127.0.0.1',
+        port: Number.isFinite(config?.listen?.port) ? config.listen.port : 34455,
+        certPath: typeof config?.listen?.certPath === 'string' ? config.listen.certPath : '',
+        keyPath: typeof config?.listen?.keyPath === 'string' ? config.listen.keyPath : '',
+      },
+      discovery: config?.discovery !== false,
+    }
+  }
 
   // ------------------------------------------------------------ peer secrets
   // A peer token is a bearer credential: the peer keeps only its digest and this
@@ -224,8 +250,9 @@ export function apply(ctx, config) {
       let workspace = null
       const targetWorkspaceId = mapped?.status === 'linked' && mapped.localWorkspaceId ? mapped.localWorkspaceId : localShare?.workspaceId
       if (targetWorkspaceId) {
-        const raw = serviceOf(ctx, 'workspaceRegistry')?.list?.().find((entry) => entry.id === targetWorkspaceId)
-        if (raw) workspace = { workspaceId: raw.id, path: raw.path, title: raw.title }
+        const registry = serviceOf(ctx, 'workspaceRegistry')
+        const raw = registry?.list?.().find((entry) => entry.id === targetWorkspaceId)
+        if (raw) workspace = { workspaceId: raw.id, path: workspaceDirectory(registry, raw), title: raw.title }
       }
       return sessionSync.handleInbound({
         peer: input.peer, payload: input.payload, result: input.result, localShare, workspace,
@@ -266,7 +293,16 @@ export function apply(ctx, config) {
   /** Start or stop the LAN listener after the user flips `listenEnabled`. */
   async function applyListenPreference() {
     const cfg = readConfig()
-    if (!cfg.enabled) return serverState
+    if (!cfg.enabled) {
+      discovery.stop()
+      if (server.listening) {
+        try {
+          await server.stop()
+        } catch { /* already stopping */ }
+      }
+      serverState = { listening: false, host: null, port: null, tls: false, error: 'disabled' }
+      return serverState
+    }
     if (cfg.listenEnabled) {
       if (!serverState.listening) await startServer()
       else if (cfg.discovery && !discovery.running) discovery.start()
@@ -316,7 +352,7 @@ export function apply(ctx, config) {
     const registry = serviceOf(ctx, 'workspaceRegistry')
     if (!registry || typeof registry.list !== 'function') return { available: false, workspaces: [] }
     try {
-      return { available: true, workspaces: registry.list().map(serializeWorkspace).filter(Boolean) }
+      return { available: true, workspaces: registry.list().map((workspace) => serializeWorkspace(workspace, registry)).filter(Boolean) }
     } catch (error) {
       return { available: false, workspaces: [], error: `workspaceRegistry.list failed: ${error?.message ?? error}` }
     }
@@ -327,7 +363,7 @@ export function apply(ctx, config) {
     if (!registry || typeof registry.list !== 'function') return []
     try {
       return registry.list().map((workspace) => ({
-        id: String(workspace.id ?? ''), path: String(workspace.path ?? ''), title: String(workspace.title ?? ''),
+        id: String(workspace.id ?? ''), path: workspaceDirectory(registry, workspace), title: String(workspace.title ?? ''),
         sessionIds: Array.isArray(workspace.sessionIds) ? [...workspace.sessionIds] : [],
       }))
     } catch {
@@ -488,15 +524,23 @@ export function apply(ctx, config) {
       groupBy: 'workspace',
       orderBy: 'updated',
       archivedFilter: 'default',
+      overflowThreshold: DEFAULT_OVERFLOW_THRESHOLD,
     }
     const merged = { ...base }
     if (isPlainObject(current)) {
-      for (const key of Object.keys(base)) if (typeof current[key] === typeof base[key]) merged[key] = current[key]
+      for (const key of Object.keys(base)) {
+        if (key === 'overflowThreshold') merged[key] = normalizeOverflowThreshold(current[key])
+        else if (typeof current[key] === typeof base[key]) merged[key] = current[key]
+      }
     }
     if (patch !== undefined) {
       if (!isPlainObject(patch)) return { error: 'saveSidebarPreferences: sidebarView must be an object' }
       for (const [key, value] of Object.entries(patch)) {
         if (!Object.hasOwn(base, key)) return { error: `saveSidebarPreferences: unknown sidebarView field '${key}'` }
+        if (key === 'overflowThreshold') {
+          merged[key] = normalizeOverflowThreshold(value)
+          continue
+        }
         if (typeof value !== typeof base[key]) return { error: `saveSidebarPreferences: sidebarView.${key} has the wrong type` }
         if (key === 'groupBy' && !['workspace', 'workspace-tree', 'flat'].includes(value)) return { error: `saveSidebarPreferences: invalid groupBy '${value}'` }
         if (key === 'orderBy' && !['manual', 'updated'].includes(value)) return { error: `saveSidebarPreferences: invalid orderBy '${value}'` }
@@ -620,6 +664,7 @@ export function apply(ctx, config) {
       ok: true,
       at: Date.now(),
       version: VERSION,
+      enabled: cfg.enabled,
       device: { deviceId: device.deviceId, label: device.label },
       listening: serverState,
       discovering: discovery.running,
@@ -1210,6 +1255,10 @@ export function apply(ctx, config) {
     if (!isPlainObject(patch)) return { ok: false, error: 'saveSettings: an object is required' }
     const next = { ...readSettings() }
     let account = null
+    if (patch.enabled !== undefined) {
+      if (typeof patch.enabled !== 'boolean') return { ok: false, error: 'enabled must be a boolean' }
+      next.enabled = patch.enabled
+    }
     if (patch.verifySameAccount !== undefined) {
       if (typeof patch.verifySameAccount !== 'boolean') return { ok: false, error: 'verifySameAccount must be a boolean' }
       if (patch.verifySameAccount) {
@@ -1228,18 +1277,39 @@ export function apply(ctx, config) {
     writeSettings(next)
     refreshRuntimeConfig()
     clearAccountCache()
-    if (patch.listenEnabled !== undefined || patch.verifySameAccount !== undefined) {
-      if (patch.listenEnabled !== undefined) await applyListenPreference()
-    }
+    if (patch.listenEnabled !== undefined || patch.enabled !== undefined) await applyListenPreference()
     const cfg = readConfig()
     const info = account ?? await getAccountInfo(ctx, { force: true, withProfile: true, timeoutMs: 2500 })
     return {
       ok: true,
+      enabled: cfg.enabled,
       verifySameAccount: cfg.verifySameAccount,
       listenEnabled: cfg.listenEnabled,
       listening: serverState,
       account: publicAccount(info),
       verification: verificationView(cfg, info),
+    }
+  }
+
+  async function archiveAllSessions({ workspaceId } = {}) {
+    const id = typeof workspaceId === 'string' ? workspaceId.trim() : ''
+    if (id === '') return { ok: false, error: 'archiveAllSessions: workspaceId is required' }
+    const registry = serviceOf(ctx, 'workspaceRegistry')
+    if (!registry || typeof registry.archiveAllSessions !== 'function') {
+      return { ok: false, error: 'archiveAllSessions: workspaceRegistry does not support archiving all sessions' }
+    }
+    try {
+      const archived = await registry.archiveAllSessions(id)
+      if (archived === undefined) return { ok: false, error: `archiveAllSessions: no workspace '${id}'` }
+      const sessionIds = Array.isArray(archived) ? [...archived] : []
+      return { ok: true, archivedCount: sessionIds.length, sessionIds }
+    } catch (error) {
+      return {
+        ok: false,
+        error: String(error?.message ?? error),
+        ...(typeof error?.code === 'string' ? { code: error.code } : {}),
+        ...(typeof error?.name === 'string' ? { name: error.name } : {}),
+      }
     }
   }
 
@@ -1690,6 +1760,9 @@ export function apply(ctx, config) {
     async saveSidebarPreferences(options) {
       return saveSidebarPreferences(options)
     },
+    async archiveAllSessions(options) {
+      return archiveAllSessions(options)
+    },
     async groupShareCandidate(groupId) {
       return groupShareCandidate(groupId)
     },
@@ -1884,6 +1957,7 @@ export function apply(ctx, config) {
       remoteInvocation('moveGroup', ['options']),
       remoteInvocation('addParentGroup', ['options']),
       remoteInvocation('saveSidebarPreferences', ['options']),
+      remoteInvocation('archiveAllSessions', ['options']),
       remoteInvocation('groupShareCandidate', ['groupId']),
       remoteInvocation('createShare', ['options']),
       remoteInvocation('validateSharePath', ['options']),
