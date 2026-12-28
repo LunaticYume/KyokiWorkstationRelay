@@ -173,7 +173,7 @@ test('the typert contribution exposes group, account and session endpoints', asy
   const contribution = ctx.remoteContributions[0]
   const ids = contribution.invocations.map((invocation) => invocation.id)
   for (const method of ['tree', 'shareDirs', 'setTreeRule', 'saveGroup', 'migrateLegacyGrouping', 'accountInfo', 'saveSettings', 'sessionList', 'archiveAllSessions']) {
-    assert.ok(ids.includes('@local/kyoki-workstation-relay#relay/' + method), method + ' exposed')
+    assert.ok(ids.includes('kyoki-workstation-relay#relay/' + method), method + ' exposed')
   }
   assert.equal(ids.some((id) => id.endsWith('/relay/importHomepage')), false, 'old homepage endpoint removed')
 })

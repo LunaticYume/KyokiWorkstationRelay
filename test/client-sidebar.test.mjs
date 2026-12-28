@@ -28,7 +28,7 @@ function loadClient(extra = {}) {
     ...extra,
   }
   vm.runInNewContext(CLIENT, sandbox, { filename: 'client.js' })
-  assert.ok(boot && boot.id === '@local/kyoki-workstation-relay')
+  assert.ok(boot && boot.id === 'kyoki-workstation-relay')
   const module = boot.factory((name) => {
     if (name === 'react') return React
     throw new Error(`unexpected module: ${name}`)

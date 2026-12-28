@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/kyoki-workstation-relay',
+  id: 'kyoki-workstation-relay',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -5784,7 +5784,7 @@ window.__ModuleLoader__.load({
 
         const locale = ctx.locale
         if (locale && typeof locale.register === 'function' && typeof ctx.effect === 'function') {
-          ctx.effect(() => locale.register(NS, { zh: ZH, en: EN }), '@local/kyoki-workstation-relay: locale')
+          ctx.effect(() => locale.register(NS, { zh: ZH, en: EN }), 'kyoki-workstation-relay: locale')
         }
         if (locale && typeof locale.bind === 'function') {
           const bound = locale.bind(NS)

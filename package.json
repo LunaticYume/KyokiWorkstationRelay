@@ -1,10 +1,17 @@
 {
-  "name": "@local/kyoki-workstation-relay",
-  "version": "0.9.12",
-  "private": true,
+  "name": "kyoki-workstation-relay",
+  "version": "0.9.13",
   "type": "module",
   "description": "Kyoki 同步 syncs DSH workspaces asynchronously over LAN, WebDAV, SFTP or local paths, with a grouped sidebar, session scope, and cross-device mappings.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LunaticYume/KyokiWorkstationRelay.git"
+  },
+  "homepage": "https://github.com/LunaticYume/KyokiWorkstationRelay#readme",
+  "bugs": {
+    "url": "https://github.com/LunaticYume/KyokiWorkstationRelay/issues"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -29,11 +36,16 @@
     "src",
     "locale/*.json",
     "icon.svg",
-    "README.md"
-    ,
+    "README.md",
     "LICENSE",
-    "docs"
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg"
   ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -67,6 +79,7 @@
   "scripts": {
     "test": "node --expose-gc --test \"test/*.test.mjs\"",
     "check": "node --check client.js && node --check index.js",
-    "pack": "node scripts/pack.mjs"
+    "pack": "node scripts/pack.mjs",
+    "prepublishOnly": "node --check client.js && node --check index.js && node --expose-gc --test \"test/*.test.mjs\""
   }
 }

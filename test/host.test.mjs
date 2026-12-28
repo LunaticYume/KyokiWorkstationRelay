@@ -60,12 +60,12 @@ test('apply provides the relay service and registers typert invocations', async 
   }
 
   const contribution = ctx.remoteContributions[0]
-  assert.equal(contribution.package, '@local/kyoki-workstation-relay')
+  assert.equal(contribution.package, 'kyoki-workstation-relay')
   assert.equal(contribution.face, 'host')
   const ids = contribution.invocations.map((i) => i.id)
-  assert.ok(ids.includes('@local/kyoki-workstation-relay#relay/status'))
-  assert.ok(ids.includes('@local/kyoki-workstation-relay#relay/saveShare'))
-  assert.ok(ids.includes('@local/kyoki-workstation-relay#relay/archiveAllSessions'))
+  assert.ok(ids.includes('kyoki-workstation-relay#relay/status'))
+  assert.ok(ids.includes('kyoki-workstation-relay#relay/saveShare'))
+  assert.ok(ids.includes('kyoki-workstation-relay#relay/archiveAllSessions'))
   assert.ok(fs.existsSync(path.join(home, 'storages', 'kyoki-workstation-relay')), 'storage dir created')
 })
 

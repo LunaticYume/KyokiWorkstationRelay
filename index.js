@@ -26,9 +26,9 @@ import {
   updateGroup, validateShareRoot,
 } from './src/groups.js'
 
-export const name = '@local/kyoki-workstation-relay'
+export const name = 'kyoki-workstation-relay'
 const NAMESPACE = 'relay'
-const VERSION = '0.9.12'
+const VERSION = '0.9.13'
 const SHARE_MODES = ['send-receive', 'send-only', 'receive-only']
 const PEER_DIRECTIONS = ['both', 'send', 'receive', 'off']
 const DEFAULT_OVERFLOW_THRESHOLD = 5

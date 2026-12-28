@@ -44,6 +44,7 @@ test('checkVersions refuses a missing host declaration', (t) => {
 })
 
 test('expectedTarballName follows pnpm naming for scoped and unscoped packages', () => {
+  assert.equal(expectedTarballName('kyoki-workstation-relay', '0.9.13'), 'kyoki-workstation-relay-0.9.13.tgz')
   assert.equal(expectedTarballName('@local/kyoki-workstation-relay', '0.9.12'), 'local-kyoki-workstation-relay-0.9.12.tgz')
   assert.equal(expectedTarballName('plain-pkg', '1.2.3'), 'plain-pkg-1.2.3.tgz')
 })
@@ -51,8 +52,8 @@ test('expectedTarballName follows pnpm naming for scoped and unscoped packages',
 test('resolvePackedTarball takes the last output line and checks name and existence', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kwr-pack-out-'))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
-  const name = '@local/kyoki-workstation-relay'
-  const version = '0.9.12'
+  const name = 'kyoki-workstation-relay'
+  const version = '0.9.13'
   const expected = expectedTarballName(name, version)
   const good = path.join(dir, expected)
   fs.writeFileSync(good, 'tarball')
@@ -60,7 +61,8 @@ test('resolvePackedTarball takes the last output line and checks name and existe
 
   const wrong = path.join(dir, 'local-kyoki-workstation-relay-0.9.6.tgz')
   fs.writeFileSync(wrong, 'stale')
-  assert.throws(() => resolvePackedTarball(`${good}\n${wrong}\n`, { packageName: name, version, base: dir }), new RegExp(`unexpected tarball "local-kyoki-workstation-relay-0\\.9\\.6\\.tgz" \\(expected local-kyoki-workstation-relay-${version.replace(/\./g, '\\.')}\\.tgz\\)`))
+  const expectedPattern = expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  assert.throws(() => resolvePackedTarball(`${good}\n${wrong}\n`, { packageName: name, version, base: dir }), new RegExp(`unexpected tarball "local-kyoki-workstation-relay-0\\.9\\.6\\.tgz" \\(expected ${expectedPattern}\\)`))
 
   fs.rmSync(good)
   assert.throws(() => resolvePackedTarball(`${good}\n`, { packageName: name, version, base: dir }), /tarball not found/)
@@ -95,5 +97,5 @@ test('the repository itself declares one version in package.json, index.js and R
   const version = checkVersions(root)
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
   assert.ok(readme.includes(`当前版本：**${version}**`), 'README current version must match package.json')
-  assert.ok(readme.includes(`dist/local-kyoki-workstation-relay-${version}.tgz`), 'README install tarball name must match package.json')
+  assert.ok(readme.includes(`dist/kyoki-workstation-relay-${version}.tgz`), 'README install tarball name must match package.json')
 })

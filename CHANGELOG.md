@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.13
+
+- 包身份迁移：npm 公共包名改为无 scope 的 `kyoki-workstation-relay`，版本升至 0.9.13；从 `@local/kyoki-workstation-relay` 迁移前须先在 DSH 中移除旧包，两个包不能同时启用。存储目录 `storages/kyoki-workstation-relay/`、RPC 命名空间 `relay`、界面偏好 key 与 LAN 协议标识保持不变；插件行 `name`、Host 导出名与客户端模块注册 `id` 同步更新。
+- npm 发布配置：移除 `private`，补齐 `repository`/`homepage`/`bugs`、`publishConfig`（公共 registry，`access: public`）与 `prepublishOnly` 检查；`files` 白名单收窄为运行时与用户资源，不再将内部 `docs/prompts/` 打入 npm 包。
+- 文档：更新 README 安装说明，明确 DSH 0.3.0-rc.5 与 0.4.0-rc.1 均存在的 GitHub HTTPS 重复安装缺陷（根因在 DSH 安装器），推荐使用 npm 或 Release `.tgz`；新增 [发布指南](docs/PUBLISHING.md)。
+
 ## 0.9.12
 
 - 兼容 · DSH 0.4.0-rc.1：`engines.dsh` 改为 `^0.4.0-rc.1`；工作区目录统一经 `ctx.workspaceRegistry.environments.mainDirectory(ws.defaultEnvironmentId)` 获取，工作区状态改用插件本地 `fs` 检查（存在且可读）；客户端 `remote:desktopFiles`、`uiSession:sessionStatus` 迁移到冒号服务键；宿主 relay 命名空间新增 `archiveAllSessions({workspaceId})` 调 `workspaceRegistry.archiveAllSessions`，并识别 0.4 的 `WorkspaceActiveSessionsError`，保留活跃会话定向提示与失败回退。
